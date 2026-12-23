@@ -14,7 +14,9 @@ export interface LifeEvent { id: ID; kind: string; title: string; occurred_at: s
 
 export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled'
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
+export type Recurrence = 'daily' | 'weekly' | 'monthly' | 'yearly'
 export interface Task {
+  recurrence: Recurrence | null; next?: { id: ID; due_date: string } | null
   id: ID; title: string; description: string | null; status: TaskStatus; priority: Priority; category: string | null
   start_date: string | null; due_date: string | null; estimated_minutes: number | null; completed_at: string | null
   project_id: ID | null; milestone_id: ID | null; goal_id: ID | null; version: number; project?: Named | null; goal?: Named | null
@@ -39,6 +41,7 @@ export interface Transaction {
   amount_minor: number; to_amount_minor: number | null; currency: string; date: string; description: string; notes: string | null
   account?: Named; to_account?: Named | null; category?: Named | null; goal?: Named | null
 }
+export interface RecurringTransaction extends Omit<Transaction, 'date' | 'notes' | 'to_amount_minor'> { frequency: Recurrence; next_date: string }
 export interface Totals { income_minor: number; expense_minor: number; net_minor: number }
 export interface FinanceSummary extends Totals {
   month: string; currency: string; total_balance_minor: number; previous: Totals

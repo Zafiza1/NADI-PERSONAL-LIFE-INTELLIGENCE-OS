@@ -2,6 +2,7 @@
 
 use App\Modules\Capture\CaptureController;
 use App\Modules\Finance\FinanceController;
+use App\Modules\Finance\RecurringController;
 use App\Modules\Growth\GrowthController;
 use App\Modules\Identity\AuthController;
 use App\Modules\Identity\SettingsController;
@@ -70,6 +71,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('milestones/{milestone}', [ProjectController::class, 'destroyMilestone']);
     Route::apiResource('calendar', CalendarController::class)->parameters(['calendar' => 'event']);
 
+    Route::apiResource('finance/recurring', RecurringController::class)->except('show');
+    Route::post('finance/recurring/{recurring}/record', [RecurringController::class, 'record']);
+    Route::post('finance/recurring/{recurring}/skip', [RecurringController::class, 'skip']);
     Route::controller(FinanceController::class)->prefix('finance')->group(function () {
         Route::get('summary', 'summary');
         Route::get('accounts', 'accounts');

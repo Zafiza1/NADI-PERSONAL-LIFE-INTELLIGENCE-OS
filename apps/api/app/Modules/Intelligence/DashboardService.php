@@ -4,6 +4,7 @@ namespace App\Modules\Intelligence;
 
 use App\Modules\Capture\Capture;
 use App\Modules\Finance\FinanceService;
+use App\Modules\Finance\RecurringService;
 use App\Modules\Growth\HabitService;
 use App\Modules\Identity\User;
 use App\Modules\Memory\Decision;
@@ -19,7 +20,7 @@ final class DashboardService
 {
     public function __construct(
         private TaskService $tasks, private FinanceService $finance, private ProjectService $projects,
-        private HabitService $habits, private ScheduleAnalyzer $schedule,
+        private HabitService $habits, private ScheduleAnalyzer $schedule, private RecurringService $recurring,
     ) {}
 
     public function today(User $user): array
@@ -45,6 +46,7 @@ final class DashboardService
                 'today' => $this->finance->totals($user, $date, $date, $finance['currency']),
                 'budget_alerts' => $this->finance->budgets($user)->whereIn('level', ['near', 'over'])->values(),
             ],
+            'recurring' => $this->recurring->query($user)->where('next_date', '<=', $today->addDays(7)->toDateString())->limit(10)->get(),
             'memories' => Memory::ownedBy($user)->whereNull('archived_at')->latest()->limit(3)->get(['id', 'type', 'title', 'created_at']),
             'habits' => $this->habits->list($user)->where('scheduled_today', true)->values(),
             'activity' => LifeEvent::ownedBy($user)->with('node')->whereBetween('occurred_at', [$today->utc(), $today->addDay()->utc()])
@@ -82,6 +84,10 @@ final class DashboardService
         foreach ($d['finance']['budget_alerts']->take(2) as $b) {
             $name = $b['category']['name'] ?? 'total';
             $r[] = ['level' => $b['level'] === 'over' ? 'danger' : 'warning', 'text' => "Anggaran $name terpakai {$b['percent']}%.", 'to' => '/finance/budgets'];
+        }
+        foreach ($d['recurring']->filter(fn ($p) => $p->next_date->toDateString() <= $d['date'])->take(3) as $p) {
+            $late = $p->next_date->toDateString() < $d['date'];
+            $r[] = ['level' => $late ? 'warning' : 'info', 'text' => "$p->description ".($late ? 'belum dicatat sejak '.$p->next_date->locale('id')->isoFormat('D MMMM').'.' : 'jatuh tempo hari ini.'), 'to' => '/finance/recurring'];
         }
         if ($d['counts']['overdue']) {
             $r[] = ['level' => 'warning', 'text' => "{$d['counts']['overdue']} tugas melewati tenggat. Selesaikan atau jadwalkan ulang.", 'to' => '/planning?scope=overdue'];

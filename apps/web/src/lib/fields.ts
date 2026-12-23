@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { FieldDef } from '../components/Form'
 import type { Account, Category, Goal, Project } from '../types'
-import { GOAL_STATUS, MEMORY_TYPE, options, PRIORITY, PROJECT_STATUS, TASK_STATUS, TX_TYPE } from './format'
+import { GOAL_STATUS, MEMORY_TYPE, options, PRIORITY, PROJECT_STATUS, RECURRENCE, TASK_STATUS, TX_TYPE } from './format'
 import { useApi } from './query'
 
 const text = (label: string) => z.string({ error: `${label} wajib diisi.` }).trim().min(1, `${label} wajib diisi.`)
@@ -18,10 +18,12 @@ export const goalSchema = z.looseObject({ name: text('Nama') })
 export const memorySchema = z.looseObject({ title: text('Judul') })
 export const eventSchema = z.looseObject({ title: text('Judul'), starts_at: text('Waktu mulai'), ends_at: text('Waktu selesai') })
   .refine((v) => v.ends_at > v.starts_at, { message: 'Waktu selesai harus setelah waktu mulai.', path: ['ends_at'] })
-export const transactionSchema = z.looseObject({
+const money = {
   type: z.string(), amount_minor: z.number({ error: 'Jumlah wajib diisi.' }).int().min(1, 'Jumlah harus lebih dari nol.'),
-  account_id: text('Akun'), to_account_id: z.string().nullish(), description: text('Deskripsi'), date: text('Tanggal'),
-}).refine((v) => v.type !== 'transfer' || v.to_account_id, { message: 'Akun tujuan wajib diisi.', path: ['to_account_id'] })
+  account_id: text('Akun'), to_account_id: z.string().nullish(), description: text('Deskripsi'),
+}
+export const recurringSchema = z.looseObject({ ...money, next_date: text('Tanggal') })
+export const transactionSchema = z.looseObject({ ...money, date: text('Tanggal') }).refine((v) => v.type !== 'transfer' || v.to_account_id, { message: 'Akun tujuan wajib diisi.', path: ['to_account_id'] })
   .refine((v) => v.type !== 'transfer' || v.to_account_id !== v.account_id, { message: 'Akun asal dan tujuan harus berbeda.', path: ['to_account_id'] })
 
 export function useTaskFields(): FieldDef[] {
@@ -34,6 +36,7 @@ export function useTaskFields(): FieldDef[] {
     { name: 'priority', label: 'Prioritas', type: 'select', options: options(PRIORITY), half: true },
     { name: 'start_date', label: 'Mulai', type: 'date', half: true },
     { name: 'due_date', label: 'Tenggat', type: 'date', half: true },
+    { name: 'recurrence', label: 'Ulangi', type: 'select', options: options(RECURRENCE), empty: 'Tidak berulang', half: true, show: (v) => !!v.due_date },
     { name: 'estimated_minutes', label: 'Estimasi (menit)', type: 'number', half: true },
     { name: 'category', label: 'Kategori', half: true },
     { name: 'project_id', label: 'Proyek', type: 'select', options: named(projects), empty: 'Tanpa proyek', half: true },

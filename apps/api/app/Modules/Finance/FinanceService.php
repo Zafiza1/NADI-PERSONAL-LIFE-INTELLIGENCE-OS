@@ -47,6 +47,15 @@ final class FinanceService
         });
     }
 
+    /** Applies the transaction rules without recording anything. */
+    public function check(User $user, array $data): Transaction
+    {
+        $transaction = new Transaction($data);
+        $this->applyRules($user, $transaction);
+
+        return $transaction;
+    }
+
     private function applyRules(User $user, Transaction $t): void
     {
         $fail = fn (string $field, string $msg) => throw ValidationException::withMessages([$field => $msg]);

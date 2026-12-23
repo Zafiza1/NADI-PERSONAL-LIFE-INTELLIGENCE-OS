@@ -128,6 +128,7 @@ final class Companion
             'proyek_aktif' => $d['projects']->map(fn ($p) => ['nama' => $p['name'], 'kemajuan' => $p['progress'].'%', 'tenggat' => $p['deadline']])->all(),
             'tujuan' => $d['goals']->map(fn ($g) => ['nama' => $g['name'], 'kemajuan' => $g['progress'].'%'])->all(),
             'keuangan_bulan_ini' => ['saldo' => $money($d['finance']['total_balance_minor']), 'pemasukan' => $money($d['finance']['income_minor']), 'pengeluaran' => $money($d['finance']['expense_minor'])],
+            'transaksi_rutin_7_hari' => $d['recurring']->map(fn ($p) => ['nama' => $p->description, 'jenis' => $p->type, 'jumlah' => Money::format($p->amount_minor, $p->currency), 'jatuh_tempo' => $p->next_date->toDateString()])->all(),
             'kebiasaan_belum' => $d['habits']->where('done_today', false)->pluck('name')->all(),
         ];
     }

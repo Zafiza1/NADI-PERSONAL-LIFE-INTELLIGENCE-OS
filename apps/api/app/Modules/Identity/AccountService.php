@@ -45,7 +45,7 @@ final class AccountService
     {
         $tables = [
             'user_settings', 'life_areas', 'goals', 'projects', 'project_milestones', 'tasks', 'calendar_events',
-            'financial_accounts', 'financial_categories', 'financial_transactions', 'budgets',
+            'financial_accounts', 'financial_categories', 'financial_transactions', 'recurring_transactions', 'budgets',
             'memories', 'decisions', 'memory_tags', 'memory_tag_relations', 'routines', 'habits', 'habit_logs', 'skills',
             'captures', 'life_events', 'life_relationships', 'ai_conversations', 'ai_messages', 'ai_action_proposals',
             'simulation_scenarios', 'audit_logs',

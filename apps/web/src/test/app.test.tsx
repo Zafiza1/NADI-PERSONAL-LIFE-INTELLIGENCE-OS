@@ -9,7 +9,7 @@ import Shell from '../layouts/Shell'
 import type { Proposal, Task } from '../types'
 import { mockApi, show } from './helpers'
 
-const task: Task = { id: 't1', title: 'Lama', description: null, status: 'pending', priority: 'medium', category: null, start_date: null, due_date: null, estimated_minutes: null, completed_at: null, project_id: null, milestone_id: null, goal_id: null, version: 3 }
+const task: Task = { id: 't1', title: 'Lama', description: null, status: 'pending', priority: 'medium', category: null, start_date: null, due_date: null, recurrence: null, estimated_minutes: null, completed_at: null, project_id: null, milestone_id: null, goal_id: null, version: 3 }
 const accounts = [{ id: 'a1', name: 'Kas', currency: 'IDR', archived_at: null }, { id: 'a2', name: 'Dolar', currency: 'USD', archived_at: null }]
 const categories = [{ id: 'c1', name: 'Makanan', kind: 'expense' }, { id: 'c2', name: 'Gaji', kind: 'income' }]
 const finance = { 'GET finance/accounts': () => ({ data: accounts }), 'GET finance/categories': () => ({ data: categories }) }

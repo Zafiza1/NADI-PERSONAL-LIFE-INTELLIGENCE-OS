@@ -5,13 +5,17 @@ namespace App\Modules\Tasks;
 use App\Modules\Identity\User;
 use App\Modules\Projects\Milestone;
 use App\Modules\Timeline\LifeEventOccurred;
+use App\Shared\Recurrence;
 use App\Shared\VersionConflict;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class TaskService
 {
+    private const DETAIL = ['project:id,name', 'goal:id,name', 'next:id,recurs_from_id,due_date'];
+
     private const PRIORITY_ORDER = "array_position(array['urgent','high','medium','low'], priority::text)";
 
     public function query(User $user, array $f = []): Builder
@@ -54,8 +58,9 @@ final class TaskService
             $this->reconcile($task);
             $task->save();
             LifeEventOccurred::dispatch($task, $task->status === 'completed' ? 'task.completed' : 'task.created', $task->title);
+            $this->syncNext($user, $task);
 
-            return $task->refresh()->load(['project:id,name', 'goal:id,name']);
+            return $task->refresh()->load(self::DETAIL);
         });
     }
 
@@ -78,9 +83,36 @@ final class TaskService
             if ($statusChanged && $task->status === 'completed') {
                 LifeEventOccurred::dispatch($task, 'task.completed', $task->title);
             }
+            if ($statusChanged) {
+                $this->syncNext($task->user, $task);
+                $task->unsetRelation('user');
+            }
 
-            return $task->refresh()->load(['project:id,name', 'goal:id,name']);
+            return $task->refresh()->load(self::DETAIL);
         });
+    }
+
+    /** Completing a recurring task creates the next one; reopening it takes an untouched one back. */
+    private function syncNext(User $user, Task $task): void
+    {
+        $next = $task->next()->first();
+        if ($task->status !== 'completed') {
+            if ($next && $next->version === 1 && $next->status === 'pending') {
+                $next->delete();
+            }
+
+            return;
+        }
+        if (! $task->recurrence || $next) {
+            return;
+        }
+        $due = Recurrence::next($task->due_date, $task->recurrence, $task->recurrence_day, $user->today());
+        $copy = new Task($task->only(['title', 'description', 'priority', 'category', 'estimated_minutes', 'project_id', 'goal_id', 'recurrence', 'recurrence_day']) + [
+            'status' => 'pending', 'due_date' => $due, 'recurs_from_id' => $task->id,
+            'start_date' => $task->start_date ? CarbonImmutable::parse($due)->subDays((int) $task->start_date->diffInDays($task->due_date))->toDateString() : null,
+        ]);
+        $copy->user_id = $user->id;
+        $copy->save();
     }
 
     /** A milestone decides the project; a project change drops a milestone that no longer fits. */
@@ -88,6 +120,12 @@ final class TaskService
     {
         if ($task->start_date && $task->due_date && $task->due_date < $task->start_date) {
             throw ValidationException::withMessages(['due_date' => 'Tenggat tidak boleh sebelum tanggal mulai.']);
+        }
+        if ($task->recurrence && ! $task->due_date) {
+            throw ValidationException::withMessages(['due_date' => 'Tugas berulang butuh tenggat pertama.']);
+        }
+        if ($task->recurrence && (! $task->recurrence_day || $task->isDirty('due_date'))) {
+            $task->recurrence_day = $task->due_date->day;
         }
         if (! $task->milestone_id) {
             return;

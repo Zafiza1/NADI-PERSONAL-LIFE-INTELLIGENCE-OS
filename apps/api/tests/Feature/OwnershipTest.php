@@ -24,6 +24,7 @@ class OwnershipTest extends TestCase
             'event' => 'calendar/'.$this->make('calendar', ['title' => 'E', 'starts_at' => '2026-06-10T10:00:00+07:00', 'ends_at' => '2026-06-10T11:00:00+07:00'])['id'],
             'account' => "finance/accounts/{$a['id']}",
             'transaction' => 'finance/transactions/'.$this->make('finance/transactions', ['type' => 'income', 'account_id' => $a['id'], 'amount_minor' => 5, 'date' => '2026-06-10', 'description' => 'd'])['id'],
+            'recurring' => 'finance/recurring/'.$this->make('finance/recurring', ['type' => 'expense', 'account_id' => $this->account('Rutin')['id'], 'amount_minor' => 5, 'description' => 'Rutin', 'frequency' => 'monthly', 'next_date' => '2026-06-20'])['id'],
             'budget' => 'finance/budgets/'.$this->make('finance/budgets', ['month' => '2026-06', 'amount_minor' => 5])['id'],
             'category' => 'finance/categories/'.$this->categoryId('Makanan'),
             'memory' => "memories/{$memory['id']}",
@@ -41,7 +42,7 @@ class OwnershipTest extends TestCase
         $records = $this->records();
         $this->actingAs($this->makeUser('sari@example.test'));
 
-        foreach (['tasks', 'projects', 'goals', 'finance/accounts', 'finance/transactions', 'finance/budgets', 'memories', 'habits', 'routines', 'skills', 'captures', 'timeline', 'ai/proposals', 'search?q=Mem', 'calendar?from=2026-06-01&to=2026-06-30'] as $list) {
+        foreach (['tasks', 'projects', 'goals', 'finance/accounts', 'finance/transactions', 'finance/budgets', 'finance/recurring', 'memories', 'habits', 'routines', 'skills', 'captures', 'timeline', 'ai/proposals', 'search?q=Mem', 'calendar?from=2026-06-01&to=2026-06-30'] as $list) {
             $this->api('GET', $list)->assertOk()->assertJsonCount(0, 'data');
         }
         foreach ($records as $kind => $path) {

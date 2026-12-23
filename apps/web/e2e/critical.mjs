@@ -190,10 +190,26 @@ await step('opens offline, shows cached data, and syncs an offline capture exact
   await shot('inbox', true)
 })
 
+await step('recurring task and transaction', async () => {
+  await go('/planning'); await b('Tugas').click(); await field(/Judul/).fill('Siram tanaman')
+  const due = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+  await field('Tenggat').fill(due); await field('Ulangi').selectOption({ label: 'Tiap minggu' }); await shot('task-recurring'); await b('Buat tugas').click(); await dialogGone()
+  await page.getByRole('checkbox', { name: 'Selesai: Siram tanaman' }).click(); await see(/^Berikutnya: /)
+  assert.equal(await page.getByRole('checkbox', { name: 'Selesai: Siram tanaman' }).count(), 1)
+
+  await go('/finance/recurring'); await b('Buat transaksi rutin').click()
+  await field(/Jumlah/).fill('350000'); await field(/Deskripsi/).fill('Internet'); await field('Kategori').selectOption({ label: 'Tagihan' }); await b('Simpan').click(); await dialogGone()
+  await go('/'); await see('Internet jatuh tempo hari ini.'); await see(/Rp7\.890\.000/)
+  await page.getByRole('link', { name: 'Internet jatuh tempo hari ini.' }).click(); await shot('recurring')
+  await b('Catat Internet').click(); await b('Catat transaksi').click(); await dialogGone()
+  await go('/'); await see(/Rp7\.540\.000/)
+  assert.equal(await page.getByText('Internet jatuh tempo hari ini.').count(), 0)
+})
+
 await step('today with a full day', async () => { await go('/'); await see('Perlu perhatian'); await shot('today', true); await b('Tinjauan malam').click(); await see(/Selesai \(/); await shot('review') })
 
 await step('every screen fits phone, tablet and desktop, in both themes', async () => {
-  const paths = ['/', '/timeline', '/planning', '/planning/calendar', '/planning/board', '/planning/timeline', '/projects', '/goals', '/finance', '/finance/transactions', '/finance/budgets', '/growth', '/memory', '/capture', '/ai', '/impact', '/settings', '/profile']
+  const paths = ['/', '/timeline', '/planning', '/planning/calendar', '/planning/board', '/planning/timeline', '/projects', '/goals', '/finance', '/finance/transactions', '/finance/recurring', '/finance/budgets', '/growth', '/memory', '/capture', '/ai', '/impact', '/settings', '/profile']
   for (const [w, h] of [[360, 740], [820, 1180], [1360, 900]]) {
     await page.setViewportSize({ width: w, height: h })
     for (const p of paths) {

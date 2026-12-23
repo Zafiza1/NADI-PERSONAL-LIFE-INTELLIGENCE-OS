@@ -72,6 +72,12 @@ Aturan setiap kolom ada di `*Request.php` modulnya.
 
 ### finance
 
+- `GET finance/recurring`
+- `POST finance/recurring`
+- `PATCH finance/recurring/{recurring}`
+- `DELETE finance/recurring/{recurring}`
+- `POST finance/recurring/{recurring}/record` mencatat jatuh tempo `due_date`; 409 bila sudah diproses
+- `POST finance/recurring/{recurring}/skip`
 - `GET finance/accounts`
 - `POST finance/accounts`
 - `PATCH finance/accounts/{account}`
