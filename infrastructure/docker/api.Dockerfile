@@ -6,9 +6,10 @@ COPY apps/api .
 RUN composer dump-autoload --optimize --no-dev --no-scripts
 
 FROM php:8.3-fpm-alpine
-RUN apk add --no-cache libpq postgresql-dev icu-dev \
-    && docker-php-ext-install pdo_pgsql opcache intl \
-    && apk del postgresql-dev && apk add --no-cache libpq icu-libs
+RUN apk add --no-cache libpq \
+    && apk add --no-cache --virtual .build postgresql-dev \
+    && docker-php-ext-install pdo_pgsql opcache \
+    && apk del .build
 WORKDIR /app
 COPY --from=vendor /app .
 COPY infrastructure/docker/php.ini /usr/local/etc/php/conf.d/nadi.ini

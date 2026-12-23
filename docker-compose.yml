@@ -56,6 +56,7 @@ services:
   # Optional local AI: docker compose --profile ai up -d
   ollama:
     image: ollama/ollama
+    environment: { OLLAMA_NO_CLOUD: "1" } # local models only
     profiles: [ai]
     volumes: [ollama:/root/.ollama]
     restart: unless-stopped
