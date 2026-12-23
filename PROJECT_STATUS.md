@@ -12,8 +12,7 @@ Today dan tinjauan malam, Universal Capture, Planning (daftar, kalender, papan, 
 |---|---|
 | Tes API (PostgreSQL) | 77 lolos, 591 assertion |
 | Tes frontend | 13 lolos |
-| End-to-end Chromium | 16 langkah lolos, tanpa galat konsol |
-| Stack Docker lengkap | 15 langkah lolos pada versi sebelum fitur berulang |
+| End-to-end Chromium terhadap stack Docker | 16 langkah lolos, tanpa galat konsol |
 | Tampilan di 360, 820, dan 1360 px | Tidak ada layar yang meluber |
 | TypeScript, Pint | Bersih; oxlint hanya memberi peringatan |
 | `composer audit`, `npm audit` (produksi) | Tidak ada temuan |
