@@ -28,6 +28,11 @@ class CalendarController extends ApiController
         return $this->saved(new CalendarEvent, $request->validated(), 201);
     }
 
+    public function show(CalendarEvent $event)
+    {
+        return $this->ok($event);
+    }
+
     public function update(CalendarEventRequest $request, CalendarEvent $event)
     {
         return $this->saved($event, $request->validated(), 200);

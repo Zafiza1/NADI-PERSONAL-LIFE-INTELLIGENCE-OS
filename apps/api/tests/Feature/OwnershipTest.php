@@ -51,7 +51,7 @@ class OwnershipTest extends TestCase
                 continue;
             }
             $this->api('DELETE', $path)->assertNotFound();
-            if (in_array($kind, ['task', 'project', 'goal', 'memory'])) {
+            if (in_array($kind, ['task', 'project', 'goal', 'memory', 'event', 'transaction'])) {
                 $this->api('GET', $path)->assertNotFound();
             }
             if (in_array($kind, ['task', 'project', 'goal', 'memory', 'milestone', 'event', 'account', 'transaction', 'habit', 'skill'])) {

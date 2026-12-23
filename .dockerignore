@@ -1,0 +1,7 @@
+.git
+**/node_modules
+**/vendor
+**/dist
+**/.env
+apps/api/storage/logs/*
+apps/api/bootstrap/cache/*.php

@@ -40,7 +40,7 @@ final class ImpactEngine
             $peak = collect($w['days'])->sortByDesc('percent')->first();
             $metrics = [
                 $this->metric('Hari melebihi kapasitas', "{$w['overloaded_days']} dari $horizon hari"),
-                $this->metric('Hari terberat', "{$peak['percent']}% ({$peak['date']})"),
+                $this->metric('Hari terberat', $peak['percent'] ? "{$peak['percent']}% (".CarbonImmutable::parse($peak['date'])->locale('id')->isoFormat('D MMM').')' : '0%'),
                 $this->metric('Rata-rata beban', intdiv(array_sum(array_column($w['days'], 'percent')), $horizon).'%'),
             ];
             if ($begins) {

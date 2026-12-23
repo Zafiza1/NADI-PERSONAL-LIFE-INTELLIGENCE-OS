@@ -138,6 +138,11 @@ class FinanceController extends ApiController
         return $this->created($key ? $idempotency->run($this->user(), $key, 'transaction.create', $data, $save)['result'] : $save());
     }
 
+    public function showTransaction(Transaction $transaction)
+    {
+        return $this->ok($transaction->load(Transaction::WITH));
+    }
+
     public function updateTransaction(TransactionRequest $request, Transaction $transaction)
     {
         $before = $transaction->only(['type', 'amount_minor', 'account_id', 'to_account_id', 'date']);

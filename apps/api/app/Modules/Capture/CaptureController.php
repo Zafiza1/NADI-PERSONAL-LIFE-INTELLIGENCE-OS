@@ -24,6 +24,11 @@ class CaptureController extends ApiController
         return $this->created($this->captures->create($this->user(), $request->validated()));
     }
 
+    public function show(Capture $capture)
+    {
+        return $this->ok($capture->load('proposals'));
+    }
+
     public function interpret(Capture $capture)
     {
         abort_if($capture->status === 'processed', 409, 'Tangkapan ini sudah diproses.');

@@ -54,6 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::controller(CaptureController::class)->prefix('captures')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'store');
+        Route::get('{capture}', 'show');
         Route::post('{capture}/interpret', 'interpret')->middleware('throttle:ai');
         Route::post('{capture}/dismiss', 'dismiss');
         Route::delete('{capture}', 'destroy');
@@ -67,7 +68,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('projects/{project}/milestones', [ProjectController::class, 'storeMilestone']);
     Route::patch('milestones/{milestone}', [ProjectController::class, 'updateMilestone']);
     Route::delete('milestones/{milestone}', [ProjectController::class, 'destroyMilestone']);
-    Route::apiResource('calendar', CalendarController::class)->except('show')->parameters(['calendar' => 'event']);
+    Route::apiResource('calendar', CalendarController::class)->parameters(['calendar' => 'event']);
 
     Route::controller(FinanceController::class)->prefix('finance')->group(function () {
         Route::get('summary', 'summary');
@@ -80,6 +81,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('categories/{category}', 'destroyCategory');
         Route::get('transactions', 'transactions');
         Route::post('transactions', 'storeTransaction');
+        Route::get('transactions/{transaction}', 'showTransaction');
         Route::patch('transactions/{transaction}', 'updateTransaction');
         Route::delete('transactions/{transaction}', 'destroyTransaction');
         Route::get('budgets', 'budgets');
