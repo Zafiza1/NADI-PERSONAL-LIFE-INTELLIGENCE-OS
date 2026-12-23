@@ -6,6 +6,7 @@ use App\AI\AiGateway;
 use App\AI\AiUnavailable;
 use App\AI\Prompts\Prompts;
 use App\AI\Tools\ToolRegistry;
+use App\Modules\Capture\TextParser;
 use App\Modules\Finance\Money;
 use App\Modules\Identity\User;
 use App\Modules\Intelligence\Conversation;
@@ -35,6 +36,9 @@ final class Companion
             ->map(fn ($m) => ['role' => $m->role, 'content' => $m->content])->values()->all() : [];
         $messages = [['role' => 'system', 'content' => Prompts::companion($user, $context)], ...$history, ['role' => 'user', 'content' => $question]];
 
+        // This question first; earlier ones only when it names no amount ("catat bensin", "45rb").
+        $userText = TextParser::allAmounts($question) ? $question : implode("\n", array_column(array_filter($messages, fn ($m) => $m['role'] === 'user'), 'content'));
+
         for ($round = 1; ; $round++) {
             // The last round offers no tools, which forces an answer and bounds the loop.
             $reply = $provider->chat($messages, $round < self::MAX_ROUNDS ? $this->tools->definitions() : []);
@@ -44,13 +48,17 @@ final class Companion
             $calls = array_slice($reply->toolCalls, 0, 5);
             $messages[] = ['role' => 'assistant', 'content' => $reply->content, 'tool_calls' => $calls];
             foreach ($calls as $call) {
-                $out = $this->tools->call($user, $call['name'], $call['arguments']);
+                $out = $this->tools->call($user, $call['name'], $call['arguments'], $userText);
                 array_push($sources, ...$out['sources']);
                 if ($out['proposal'] && ! in_array($out['proposal'], $drafts)) {
                     $drafts[] = $out['proposal'];
                 }
                 $messages[] = ['role' => 'tool', 'content' => json_encode($out['result'], JSON_UNESCAPED_UNICODE), 'tool_call_id' => $call['id'], 'tool_name' => $call['name']];
             }
+        }
+        if ($reply->content === '' && ! $drafts) {
+            // Small local models sometimes fall silent when offered tools; without them they answer.
+            $reply = $provider->chat($messages);
         }
         if ($reply->content === '' && ! $drafts) {
             throw new AiUnavailable('AI tidak memberi jawaban. Coba lagi.');
@@ -62,7 +70,7 @@ final class Companion
             $conversation->touch();
             Message::createFor($user, ['conversation_id' => $conversation->id, 'role' => 'user', 'content' => $question]);
             $answer = Message::createFor($user, [
-                'conversation_id' => $conversation->id, 'role' => 'assistant', 'content' => $reply->content ?: 'Saya menyiapkan usulan untuk Anda tinjau.',
+                'conversation_id' => $conversation->id, 'role' => 'assistant', 'content' => self::honest($reply->content, (bool) $drafts),
                 'sources' => collect($sources)->unique(fn ($s) => $s['type'].$s['id'].$s['title'])->values()->all(), 'provider' => $provider->model(),
             ]);
             foreach ($drafts as $draft) {
@@ -71,6 +79,19 @@ final class Companion
 
             return $answer;
         });
+    }
+
+    /** The model never changes data, but may claim it did. The application knows better and corrects it. */
+    public static function honest(string $text, bool $hasProposals): string
+    {
+        $claim = '/\b(telah|sudah|berhasil)\b.*\b(disetujui|disimpan|tersimpan|dibuat|dibuatkan|ditambahkan|dicatat|dihapus|diubah|diperbarui|dijadwalkan|menyimpan|membuat|menambahkan|mencatat|menghapus|mengubah)\b/isu';
+        if ($hasProposals) {
+            $kept = array_filter(preg_split('/(?<=[.!?])(?=\s)/u', $text), fn ($s) => ! preg_match($claim, $s));
+
+            return trim(trim(implode('', $kept))."\n\nUsulan di bawah belum disimpan. Anda yang memutuskan.");
+        }
+
+        return preg_match($claim, $text) ? $text."\n\nCatatan NADI: jawaban ini tidak mengubah data apa pun." : $text;
     }
 
     /** Always answers: the AI version when generated today, otherwise the same facts as plain sentences. */

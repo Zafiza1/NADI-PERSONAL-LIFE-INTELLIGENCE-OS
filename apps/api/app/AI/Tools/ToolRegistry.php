@@ -2,6 +2,7 @@
 
 namespace App\AI\Tools;
 
+use App\Modules\Capture\TextParser;
 use App\Modules\Finance\Account;
 use App\Modules\Finance\FinanceService;
 use App\Modules\Finance\Money;
@@ -43,8 +44,11 @@ final class ToolRegistry
         ];
     }
 
-    /** @return array{result: array, sources: list<array>, proposal: ?array} */
-    public function call(User $user, string $name, array $args): array
+    /**
+     * @param  string  $userText  what the user wrote; amounts are checked against it
+     * @return array{result: array, sources: list<array>, proposal: ?array}
+     */
+    public function call(User $user, string $name, array $args, string $userText = ''): array
     {
         try {
             return match ($name) {
@@ -54,7 +58,7 @@ final class ToolRegistry
                 'get_financial_summary' => $this->financialSummary($user, $this->valid($args, ['from' => 'required|date_format:Y-m-d', 'to' => 'required|date_format:Y-m-d|after_or_equal:from'])),
                 'get_project_progress' => $this->projectProgress($user),
                 'create_task_proposal' => $this->proposal('create_task', $this->valid($args, ['title' => 'required|string|max:255', 'due_date' => 'nullable|date_format:Y-m-d', 'priority' => 'nullable|in:low,medium,high,urgent']) + ['priority' => 'medium']),
-                'create_transaction_proposal' => $this->transactionProposal($user, $this->valid($args, ['type' => 'required|in:income,expense', 'amount' => 'required|integer|min:1|max:9000000000000', 'description' => 'required|string|max:255', 'date' => 'nullable|date_format:Y-m-d'])),
+                'create_transaction_proposal' => $this->transactionProposal($user, $this->valid($args, ['type' => 'required|in:income,expense', 'amount' => 'nullable', 'description' => 'required|string|max:255', 'date' => 'nullable|date_format:Y-m-d']), $userText),
                 default => $this->read(['error' => "Alat '$name' tidak tersedia."]),
             };
         } catch (ValidationException $e) {
@@ -80,14 +84,18 @@ final class ToolRegistry
         ];
     }
 
-    private function transactionProposal(User $user, array $a): array
+    private function transactionProposal(User $user, array $a, string $userText): array
     {
+        // Models garble or invent amounts ("45 ribu" as 45). Only an amount the user wrote is accepted.
+        $written = array_values(array_unique(TextParser::allAmounts($userText)));
+        $given = is_scalar($a['amount'] ?? null) ? TextParser::amount((string) $a['amount'])['amount'] ?? null : null;
+        $amount = in_array($given, $written, true) ? $given : (count($written) === 1 ? $written[0] : null);
         $account = Account::ownedBy($user)->whereNull('archived_at')->where('currency', 'IDR')->oldest()->value('id');
 
         return $this->proposal('create_transaction', [
-            'type' => $a['type'], 'amount_minor' => (int) $a['amount'], 'description' => $a['description'],
+            'type' => $a['type'], 'amount_minor' => $amount, 'description' => $a['description'],
             'date' => $a['date'] ?? $user->today()->toDateString(), 'account_id' => $account, 'category_id' => null,
-        ], ['Periksa akun dan kategori.']);
+        ], [...($amount === null ? ['Jumlah tidak ditemukan dalam teks. Isi secara manual.'] : []), 'Periksa akun dan kategori.']);
     }
 
     private function listTasks(User $user, array $a): array

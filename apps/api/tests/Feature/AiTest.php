@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\AI\Agents\Companion;
 use App\AI\Tools\ToolRegistry;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -72,6 +73,36 @@ class AiTest extends TestCase
         foreach ($tools->definitions() as $d) {
             $this->assertMatchesRegularExpression('/^(get|list|search)_|_proposal$/', $d['name']);
         }
+    }
+
+    public function test_false_claims_of_saved_changes_are_corrected(): void
+    {
+        $this->ollama($this->use('create_task_proposal', ['title' => 'Telepon bengkel']), $this->say('Siap, biayanya Rp25.000. Tugas Anda telah disetujui.'));
+        $content = $this->postJson('/api/v1/ai/chat', ['content' => 'buatkan tugas'])->assertSuccessful()->json('data.content');
+        $this->assertStringContainsString('Rp25.000', $content);
+        $this->assertStringNotContainsString('telah disetujui', $content);
+        $this->assertStringContainsString('belum disimpan', $content);
+
+        $this->assertStringContainsString('tidak mengubah data', Companion::honest('Semua memori telah dihapus.', false));
+        $this->assertSame('Ada 2 tugas terbuka.', Companion::honest('Ada 2 tugas terbuka.', false));
+    }
+
+    public function test_chat_transactions_use_only_amounts_the_user_wrote(): void
+    {
+        $tools = app(ToolRegistry::class);
+        $amount = fn ($given, string $text) => $tools->call($this->user, 'create_transaction_proposal', ['type' => 'expense', 'amount' => $given, 'description' => 'Bensin'], $text)['proposal']['payload']['amount_minor'];
+        $this->assertSame(45000, $amount('45 ribu', 'Catat 45 ribu untuk bensin'));
+        $this->assertSame(45000, $amount(45, 'Catat 45 ribu untuk bensin'));
+        $this->assertSame(20000, $amount(20000, 'bensin 20rb dan parkir 5rb'));
+        $this->assertNull($amount(99000, 'bensin 20rb dan parkir 5rb'));
+        $this->assertNull($amount(50000, 'Catat bensin'));
+    }
+
+    public function test_a_silent_model_is_asked_again_without_tools(): void
+    {
+        $this->ollama($this->say(''), $this->say('Saya tidak bisa menghapus memori.'));
+        $this->postJson('/api/v1/ai/chat', ['content' => 'Hapus semua memori'])->assertSuccessful()->assertJsonPath('data.content', 'Saya tidak bisa menghapus memori.');
+        $this->assertArrayNotHasKey('tools', Http::recorded()->last()[0]->data());
     }
 
     public function test_endless_tool_calls_are_bounded(): void

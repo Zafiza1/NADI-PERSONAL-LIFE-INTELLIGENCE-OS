@@ -34,6 +34,7 @@ export default defineConfig({
       workbox: { navigateFallbackDenylist: [/^\/api/, /^\/sanctum/], globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
     }),
   ],
+  build: { assetsInlineLimit: 0 }, // data: URLs would need a weaker Content-Security-Policy
   server: { port: 5173, strictPort: true, proxy },
   preview: { port: 5173, strictPort: true, proxy },
   test: { environment: 'jsdom', setupFiles: './src/test/setup.ts', restoreMocks: true },

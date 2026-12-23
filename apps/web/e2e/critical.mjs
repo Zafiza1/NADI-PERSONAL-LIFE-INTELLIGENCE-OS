@@ -16,7 +16,7 @@ const seen = []
 const ollama = createServer((req, res) => {
   let raw = ''
   req.on('data', (c) => (raw += c)).on('end', () => { seen.push(JSON.parse(raw)); res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ message: queue.shift() ?? { role: 'assistant', content: 'Selesai.' } })) })
-}).listen(11434, '127.0.0.1')
+}).listen(11434, process.env.NADI_STUB_HOST ?? '127.0.0.1')
 
 const browser = await chromium.launch()
 const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'id-ID', timezoneId: 'Asia/Jakarta' })
@@ -24,7 +24,7 @@ const page = await context.newPage()
 page.setDefaultTimeout(4000)
 const problems = []
 page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
-page.on('console', (m) => { if (m.type() === 'error' && !/401|422|503|ERR_INTERNET|Failed to load resource/.test(m.text())) problems.push(m.text()) })
+page.on('console', (m) => { if (m.type() === 'error' && !/401|422|503|ERR_INTERNET|Failed to load resource/.test(m.text())) problems.push(m.text().slice(0, 300)) })
 
 // Buttons are looked up in the open dialog first, as a person would.
 const b = (name) => ({ click: async () => { const d = page.getByRole('dialog'); await ((await d.count()) ? d.last() : page).getByRole('button', { name, exact: true }).first().click() } })
@@ -216,7 +216,7 @@ await step('logout erases local data', async () => {
   assert.ok(!left.includes('rendang') && !left.includes('budi@example.test'), 'personal data left on the device')
 })
 
-assert.deepEqual(problems, [], 'console errors')
+assert.deepEqual([...new Set(problems)], [], 'console errors')
 console.log('no console errors')
 await browser.close()
 ollama.close()
