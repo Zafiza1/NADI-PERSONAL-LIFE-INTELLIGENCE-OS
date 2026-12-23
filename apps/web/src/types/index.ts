@@ -3,7 +3,8 @@ type Named = { id: ID; name: string }
 
 export interface Settings {
   locale: string; timezone: string; currency: string; theme: 'dark' | 'light' | 'system'
-  daily_capacity_minutes: number; ai_provider: 'off' | 'ollama' | 'external'; ai_external_consent: boolean; onboarded_at: string | null
+  daily_capacity_minutes: number; ai_provider: 'off' | 'ollama' | 'external'; ai_external_consent: boolean
+  reminder_time: string | null; event_lead_minutes: number | null; push_details: boolean; onboarded_at: string | null
 }
 export interface User { id: ID; name: string; email: string; created_at: string; settings: Settings; currencies: Record<string, number> }
 

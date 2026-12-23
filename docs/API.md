@@ -191,6 +191,13 @@ Aturan setiap kolom ada di `*Request.php` modulnya.
 - `PATCH tasks/{task}`
 - `DELETE tasks/{task}`
 
+### push
+
+- `GET push/subscriptions` perangkat, kunci publik, dan status penjadwal
+- `POST push/subscriptions`
+- `DELETE push/subscriptions/{subscription}`
+- `POST push/subscriptions/{subscription}/test`
+
 ### timeline
 
 - `GET timeline`

@@ -9,6 +9,7 @@ import { prefs, zones } from '../../lib/format'
 import { useApiPage, useWrite } from '../../lib/query'
 import { applyTheme, useAuthActions, useUser } from '../../lib/session'
 import { toast, toastError } from '../../stores/ui'
+import { Notifications } from './Notifications'
 import type { Settings as S } from '../../types'
 
 const Block = ({ title, id, children, note }: { title: string; id?: string; note?: string; children: ReactNode }) => (
@@ -43,6 +44,7 @@ export default function Settings() {
           fields={[{ name: 'timezone', label: 'Zona waktu', type: 'select', options: zones() }, { name: 'locale', label: 'Format angka dan tanggal', type: 'select', half: true, options: [{ value: 'id-ID', label: 'Indonesia (Rp25.000)' }, { value: 'en-US', label: 'Inggris (IDR 25,000)' }] }, { name: 'currency', label: 'Mata uang utama', type: 'select', half: true, options: Object.keys(prefs.exponents).map((c) => ({ value: c, label: c })) }, { name: 'daily_capacity_minutes', label: 'Kapasitas kerja harian (menit)', type: 'number', half: true }]}
           onSubmit={async (body) => { await write.mutateAsync({ method: 'PATCH', path: 'settings', body }); toast('Pengaturan disimpan.') }} />
       </Block>
+      <Block id="notifications" title="Notifikasi" note="Satu ringkasan harian dan pengingat sebelum acara. Pesan terenkripsi, lewat layanan push milik pembuat browser."><Notifications /></Block>
       <Block id="ai" title="AI dan berbagi data" note="AI hanya membaca data Anda dan membuat usulan. Kunci API disimpan di server, tidak pernah di aplikasi ini.">
         <div role="radiogroup" aria-label="Penyedia AI" className="divide-y divide-line border-y border-line">{choices.map((c) => {
           const p = providers?.[c.value]

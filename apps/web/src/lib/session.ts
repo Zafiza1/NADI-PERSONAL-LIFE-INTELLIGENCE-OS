@@ -5,6 +5,7 @@ import { request, type Reply } from './api'
 import { eraseLocalData } from './db'
 import { prefs } from './format'
 import { flushOutbox, refreshOutbox } from './outbox'
+import { disablePush } from './push'
 import { useApi } from './query'
 
 const ME = ['api', 'auth/me']
@@ -23,6 +24,7 @@ export function useAuthActions() {
       client.setQueryData(ME, reply)
     },
     logout: async () => {
+      await disablePush().catch(() => {}) // a signed-out device must not keep showing reminders
       await request('POST', 'auth/logout')
       await wipe()
     },
@@ -36,6 +38,7 @@ export function useAuthActions() {
 
   async function wipe() {
     forget()
+    await disablePush().catch(() => {})
     await eraseLocalData()
     client.setQueryData(ME, null)
   }

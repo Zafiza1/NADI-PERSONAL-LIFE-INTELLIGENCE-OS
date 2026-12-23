@@ -1,6 +1,6 @@
 # Database
 
-PostgreSQL 15 atau lebih baru (memakai `SET NULL (kolom)` dan `NULLS NOT DISTINCT`). Migrasi di `apps/api/database/migrations`, tujuh berkas menurut domain.
+PostgreSQL 15 atau lebih baru (memakai `SET NULL (kolom)` dan `NULLS NOT DISTINCT`). Migrasi di `apps/api/database/migrations`, delapan berkas menurut domain.
 
 - **Id** UUIDv7, terurut waktu.
 - **Kepemilikan** setiap tabel pribadi punya `user_id`. Rujukan antar catatan memakai foreign key ganda `(user_id, x_id)`, sehingga PostgreSQL menolak hubungan ke data pengguna lain walaupun kode lupa memeriksa.
@@ -15,7 +15,7 @@ PostgreSQL 15 atau lebih baru (memakai `SET NULL (kolom)` dan `NULLS NOT DISTINC
 
 | Kelompok | Tabel |
 |---|---|
-| Identitas | users, user_settings, sessions, audit_logs |
+| Identitas | users, user_settings, sessions, audit_logs, push_subscriptions, notification_log |
 | Life Graph | life_nodes, life_relationships, life_events, life_areas |
 | Perencanaan | goals, projects, project_milestones, tasks, calendar_events |
 | Keuangan | financial_accounts, financial_categories, financial_transactions, recurring_transactions, budgets |

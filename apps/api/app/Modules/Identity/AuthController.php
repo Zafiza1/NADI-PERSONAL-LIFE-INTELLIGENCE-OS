@@ -2,6 +2,7 @@
 
 namespace App\Modules\Identity;
 
+use App\Modules\Notifications\PushSubscription;
 use App\Shared\ApiController;
 use App\Shared\Audit;
 use Illuminate\Http\Request;
@@ -82,6 +83,8 @@ class AuthController extends ApiController
         $user->update(['password' => $data['password']]);
         // Sign out every other device.
         DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $request->session()->getId())->delete();
+        // This device registers itself again right after.
+        PushSubscription::ownedBy($user)->delete();
         $user->setRememberToken(str()->random(60));
         $user->save();
         Audit::log($user->id, 'auth.password_changed');

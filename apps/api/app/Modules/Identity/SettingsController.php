@@ -28,6 +28,9 @@ class SettingsController extends ApiController
             'daily_capacity_minutes' => ['sometimes', 'integer', 'between:30,1440'],
             'ai_provider' => ['sometimes', Rule::in(['off', 'ollama', 'external'])],
             'ai_external_consent' => ['sometimes', 'boolean'],
+            'reminder_time' => ['sometimes', 'nullable', 'date_format:H:i'],
+            'event_lead_minutes' => ['sometimes', 'nullable', 'integer', 'between:1,1440'],
+            'push_details' => ['sometimes', 'boolean'],
             'onboarded' => ['sometimes', 'accepted'],
         ]);
         $settings = $this->user()->settings;

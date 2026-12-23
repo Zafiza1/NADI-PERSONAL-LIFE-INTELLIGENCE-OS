@@ -4,15 +4,15 @@ MVP lengkap dan berjalan. Diperbarui 23 Desember 2026.
 
 ## Selesai
 
-Today dan tinjauan malam, Universal Capture, Planning (daftar, kalender, papan, linimasa), Projects/Goals/Milestones, Finance, transaksi rutin, dan anggaran, tugas berulang, Memory dan keputusan, Growth, AI Companion dengan persetujuan, Life Impact, Life Timeline, hubungan antar catatan, bilah perintah, tema gelap dan terang, PWA dengan tangkapan offline, ekspor dan hapus data, stack Docker.
+Today dan tinjauan malam, Universal Capture, Planning (daftar, kalender, papan, linimasa), Projects/Goals/Milestones, notifikasi push, Finance, transaksi rutin, dan anggaran, tugas berulang, Memory dan keputusan, Growth, AI Companion dengan persetujuan, Life Impact, Life Timeline, hubungan antar catatan, bilah perintah, tema gelap dan terang, PWA dengan tangkapan offline, ekspor dan hapus data, stack Docker.
 
 ## Pemeriksaan terakhir
 
 | Pemeriksaan | Hasil |
 |---|---|
-| Tes API (PostgreSQL) | 77 lolos, 591 assertion |
+| Tes API (PostgreSQL) | 84 lolos, 643 assertion |
 | Tes frontend | 13 lolos |
-| End-to-end Chromium terhadap stack Docker | 16 langkah lolos, tanpa galat konsol |
+| End-to-end Chromium terhadap stack Docker | 17 langkah lolos, tanpa galat konsol |
 | Tampilan di 360, 820, dan 1360 px | Tidak ada layar yang meluber |
 | TypeScript, Pint | Bersih; oxlint hanya memberi peringatan |
 | `composer audit`, `npm audit` (produksi) | Tidak ada temuan |
@@ -23,6 +23,7 @@ End-to-end memakai pengganti Ollama berskrip agar hasilnya tetap; model sungguha
 
 ## Belum diuji
 
+- Pengiriman notifikasi lewat Google, Apple, atau Mozilla sungguhan. Yang sudah diuji: enkripsi dibuka penerima independen, dan tampilan serta klik di Chromium
 - Penyedia AI eksternal sungguhan (hanya dengan respons tiruan)
 - Pemasangan di ponsel fisik, Safari, dan Firefox
 - Server publik dengan HTTPS
@@ -33,11 +34,10 @@ End-to-end memakai pengganti Ollama berskrip agar hasilnya tetap; model sungguha
 - Pengenalan aturan membaca satu catatan per tangkapan; "Baca dengan AI" bisa memecahnya, tetapi model kecil kadang melewatkan salah satunya
 - Pencarian mencocokkan kata, belum makna atau imbuhan
 - Lupa kata sandi dipulihkan dari server, bukan lewat email
-- Tidak ada verifikasi dua langkah dan notifikasi push
+- Tidak ada verifikasi dua langkah
 
 ## Berikutnya
 
 1. Dipakai sehari-hari selama dua minggu; perbaiki yang paling mengganggu
-2. Pengingat lewat notifikasi push
-3. Mengubah tugas saat offline
-4. Impor mutasi bank dari CSV
+2. Mengubah tugas saat offline
+3. Impor mutasi bank dari CSV

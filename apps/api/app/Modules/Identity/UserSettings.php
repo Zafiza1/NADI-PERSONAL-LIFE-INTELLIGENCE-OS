@@ -16,5 +16,5 @@ class UserSettings extends Model
 
     protected $hidden = ['user_id', 'created_at', 'updated_at'];
 
-    protected $casts = ['ai_external_consent' => 'boolean', 'onboarded_at' => 'datetime'];
+    protected $casts = ['ai_external_consent' => 'boolean', 'push_details' => 'boolean', 'onboarded_at' => 'datetime'];
 }

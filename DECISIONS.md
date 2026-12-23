@@ -15,3 +15,4 @@
 | 11 | Setiap penulisan menyegarkan semua data yang tampak | Satu catatan memengaruhi banyak layar; benar lebih penting daripada hemat permintaan |
 | 12 | Pencarian teks penuh PostgreSQL, tanpa vektor | Cukup untuk MVP; semantik ada di luar cakupan |
 | 13 | Tugas berikutnya dibuat saat yang sekarang selesai, bukan oleh penjadwal | Tidak ada tumpukan tugas terlewat dan tidak ada proses tambahan |
+| 14 | Hanya dua jenis notifikasi: ringkasan harian dan sebelum acara | Pengingat per tugas cepat diabaikan; tugas di NADI bertanggal, bukan berjam |
