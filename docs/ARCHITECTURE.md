@@ -33,8 +33,15 @@ Setiap folder di `apps/api/app/Modules` memiliki model, request (validasi), serv
 |---|---|
 | Service worker | Kerangka aplikasi saja, tanpa data pribadi |
 | IndexedDB `cache` | Data terakhir yang dibuka, maksimal 7 hari, dihapus saat keluar |
-| IndexedDB `outbox` | Tangkapan yang belum terkirim, per pengguna |
+| IndexedDB `outbox` | Tangkapan dan perubahan tugas yang belum terkirim, per pengguna |
 
 Semua tangkapan melewati outbox, juga saat online, dengan UUID yang dibuat di perangkat. Server mengunci dan mencatat kunci itu, sehingga jawaban yang hilang di jalan aman diulang. Pengiriman berjalan saat aplikasi dibuka, kembali online, kembali terlihat, dan tiap menit.
 
-**Batas:** hanya tangkapan yang bisa dibuat offline. Mengubah catatan butuh koneksi. Layar yang belum pernah dibuka di perangkat itu tidak punya data offline.
+Perubahan tugas langsung ke server bila terjangkau, dan masuk outbox bila tidak. Layar menampilkan salinan server ditambah perubahan yang menunggu. Setiap perubahan membawa nilai asal kolomnya, dan server memutuskan per kolom:
+
+- Kolom belum berubah di server, atau nilainya sudah sama: diterapkan.
+- Kolom yang sama berubah menjadi nilai lain: tidak ada yang ditimpa, pengguna memilih di Capture Inbox.
+
+Waktu selesai memakai waktu di perangkat, dibatasi sampai waktu server.
+
+**Batas:** offline, hanya tangkapan baru dan perubahan tugas yang sudah ada. Membuat dan menghapus tugas, juga catatan lain, butuh koneksi. Layar yang belum pernah dibuka di perangkat itu tidak punya data offline.

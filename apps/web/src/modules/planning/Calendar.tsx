@@ -7,6 +7,7 @@ import { Button, cx, Dialog, Empty, IconButton, Load, Section } from '../../comp
 import { eventSchema } from '../../lib/fields'
 import { addDays, day, localDate, localInput, longDay, time, today } from '../../lib/format'
 import { useApi, useWrite } from '../../lib/query'
+import { usePending } from '../../lib/tasks'
 import { useOpen } from '../../lib/useOpen'
 import { toast, toastError } from '../../stores/ui'
 import type { CalendarEvent, Project, Task } from '../../types'
@@ -24,7 +25,8 @@ export default function Calendar() {
   const start = addDays(first, -((new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7))
   const end = addDays(start, 41)
   const events = useApi<CalendarEvent[]>(`calendar?from=${start}&to=${end}`, { keep: true })
-  const tasks = useApi<Task[]>(`tasks?scope=open&due_from=${start}&due_to=${end}&per_page=100`, { keep: true }).data ?? []
+  const { apply } = usePending()
+  const tasks = (useApi<Task[]>(`tasks?scope=open&due_from=${start}&due_to=${end}&per_page=100`, { keep: true }).data ?? []).map(apply)
   const go = (n: number) => { const d = new Date(`${first}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); const m = d.toISOString().slice(0, 7); setMonth(m); setSelected(m === today().slice(0, 7) ? today() : `${m}-01`) }
 
   return (
