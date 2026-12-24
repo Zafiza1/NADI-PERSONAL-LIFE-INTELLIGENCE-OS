@@ -60,10 +60,14 @@ class GrowthController extends ApiController
 
     public function storeRoutine(Request $request)
     {
-        return $this->created(Routine::createFor($this->user(), $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'time_of_day' => [Rule::in(['morning', 'afternoon', 'evening', 'anytime'])],
-        ])));
+        return $this->created(Routine::createFor($this->user(), $request->validate($this->routineRules())));
+    }
+
+    public function updateRoutine(Request $request, Routine $routine)
+    {
+        $routine->update($request->validate($this->partial($this->routineRules())));
+
+        return $this->ok($routine);
     }
 
     public function destroyRoutine(Routine $routine)
@@ -95,6 +99,14 @@ class GrowthController extends ApiController
         $skill->delete();
 
         return $this->noContent();
+    }
+
+    private function routineRules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:120'],
+            'time_of_day' => [Rule::in(['morning', 'afternoon', 'evening', 'anytime'])],
+        ];
     }
 
     private function habitRules(): array

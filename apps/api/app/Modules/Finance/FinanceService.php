@@ -47,6 +47,15 @@ final class FinanceService
         });
     }
 
+    /** An unsaved transaction that passed every rule, for schedules that will become transactions later. */
+    public function validated(User $user, array $data): Transaction
+    {
+        $transaction = new Transaction($data);
+        $this->applyRules($user, $transaction);
+
+        return $transaction;
+    }
+
     private function applyRules(User $user, Transaction $t): void
     {
         $fail = fn (string $field, string $msg) => throw ValidationException::withMessages([$field => $msg]);

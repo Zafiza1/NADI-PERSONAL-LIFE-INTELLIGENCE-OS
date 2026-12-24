@@ -54,6 +54,8 @@ class FinanceController extends ApiController
     public function destroyAccount(Account $account)
     {
         abort_if($this->hasHistory($account), 409, 'Akun ini punya transaksi. Arsipkan saja agar riwayatnya tetap utuh.');
+        abort_if(RecurringTransaction::ownedBy($this->user())->where(fn ($q) => $q->where('account_id', $account->id)->orWhere('to_account_id', $account->id))->exists(),
+            409, 'Akun ini dipakai transaksi rutin. Ubah atau hapus jadwalnya dulu.');
         $account->delete();
 
         return $this->noContent();

@@ -4,6 +4,7 @@ namespace App\Modules\Intelligence;
 
 use App\Modules\Capture\Capture;
 use App\Modules\Finance\FinanceService;
+use App\Modules\Finance\RecurringService;
 use App\Modules\Growth\HabitService;
 use App\Modules\Identity\User;
 use App\Modules\Memory\Decision;
@@ -19,7 +20,7 @@ final class DashboardService
 {
     public function __construct(
         private TaskService $tasks, private FinanceService $finance, private ProjectService $projects,
-        private HabitService $habits, private ScheduleAnalyzer $schedule,
+        private HabitService $habits, private ScheduleAnalyzer $schedule, private RecurringService $recurring,
     ) {}
 
     public function today(User $user): array
@@ -44,6 +45,7 @@ final class DashboardService
             'finance' => collect($finance)->except(['trend', 'by_category'])->all() + [
                 'today' => $this->finance->totals($user, $date, $date, $finance['currency']),
                 'budget_alerts' => $this->finance->budgets($user)->whereIn('level', ['near', 'over'])->values(),
+                'recurring' => $this->recurring->list($user, 3),
             ],
             'memories' => Memory::ownedBy($user)->whereNull('archived_at')->latest()->limit(3)->get(['id', 'type', 'title', 'created_at']),
             'habits' => $this->habits->list($user)->where('scheduled_today', true)->values(),

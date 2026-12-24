@@ -4,6 +4,7 @@ namespace App\Modules\Tasks;
 
 use App\Modules\Identity\User;
 use App\Shared\ApiRequest;
+use App\Shared\Recurrence;
 use Illuminate\Validation\Rule;
 
 class TaskRequest extends ApiRequest
@@ -19,6 +20,7 @@ class TaskRequest extends ApiRequest
             'start_date' => ['nullable', 'date_format:Y-m-d'],
             'due_date' => ['nullable', 'date_format:Y-m-d'],
             'estimated_minutes' => ['nullable', 'integer', 'between:1,10080'],
+            'recurrence' => ['nullable', Rule::in(Recurrence::FREQUENCIES)],
             'project_id' => ['nullable', 'uuid', self::owned('projects', $user)],
             'milestone_id' => ['nullable', 'uuid', self::owned('project_milestones', $user)],
             'goal_id' => ['nullable', 'uuid', self::owned('goals', $user)],

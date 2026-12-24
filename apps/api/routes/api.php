@@ -2,6 +2,7 @@
 
 use App\Modules\Capture\CaptureController;
 use App\Modules\Finance\FinanceController;
+use App\Modules\Finance\RecurringController;
 use App\Modules\Growth\GrowthController;
 use App\Modules\Identity\AuthController;
 use App\Modules\Identity\SettingsController;
@@ -89,6 +90,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('budgets/{budget}', 'destroyBudget');
     });
 
+    Route::post('finance/recurring/{recurring}/record', [RecurringController::class, 'record']);
+    Route::post('finance/recurring/{recurring}/skip', [RecurringController::class, 'skip']);
+    Route::apiResource('finance/recurring', RecurringController::class)->except('show');
+
     Route::apiResource('memories', MemoryController::class);
     Route::get('tags', [MemoryController::class, 'tags']);
 
@@ -100,6 +105,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('habits/{habit}/log', 'logHabit');
         Route::get('routines', 'routines');
         Route::post('routines', 'storeRoutine');
+        Route::patch('routines/{routine}', 'updateRoutine');
         Route::delete('routines/{routine}', 'destroyRoutine');
         Route::get('skills', 'skills');
         Route::post('skills', 'storeSkill');

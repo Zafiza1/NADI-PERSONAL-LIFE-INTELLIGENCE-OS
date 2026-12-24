@@ -13,6 +13,8 @@ class Task extends OwnedModel
 
     public const OPEN = ['pending', 'in_progress'];
 
+    protected $hidden = ['user_id', 'recurrence_day', 'recurred_from_id'];
+
     protected $casts = ['start_date' => 'date:Y-m-d', 'due_date' => 'date:Y-m-d', 'completed_at' => 'datetime'];
 
     public function project()
