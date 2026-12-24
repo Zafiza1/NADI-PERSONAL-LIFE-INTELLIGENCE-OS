@@ -18,8 +18,10 @@
 | RULE-008 | Life Impact menampilkan asumsi, sumber, dan batasannya, dan tidak pernah memutuskan |
 | RULE-009 | Aplikasi berjalan utuh tanpa AI |
 | RULE-010 | Data hanya keluar ke AI eksternal setelah persetujuan tercatat |
-| RULE-011 | Transaksi rutin hanya mengingatkan; uang tercatat setelah pengguna menekan Catat |
+| RULE-011 | Transaksi rutin hanya mengingatkan; saldo berubah setelah pengguna mencatatnya |
+| RULE-012 | Menyelesaikan tugas berulang membuat tepat satu tugas berikutnya |
+| RULE-013 | Notifikasi hanya ke perangkat yang menyalakannya, dan setiap pengingat terkirim sekali |
 
 ## Di luar MVP
 
-Suara, gambar, pencarian semantik, aplikasi native, jam tangan, sinkronisasi kalender pihak ketiga, notifikasi push, akun bersama, kurs mata uang.
+Suara, gambar, pencarian semantik, aplikasi native, jam tangan, sinkronisasi kalender pihak ketiga, akun bersama, kurs mata uang.

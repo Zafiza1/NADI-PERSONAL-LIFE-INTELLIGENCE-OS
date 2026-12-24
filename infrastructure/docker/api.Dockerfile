@@ -8,7 +8,7 @@ RUN composer dump-autoload --optimize --no-dev --no-scripts
 FROM php:8.3-fpm-alpine
 RUN apk add --no-cache libpq \
     && apk add --no-cache --virtual .build postgresql-dev \
-    && docker-php-ext-install pdo_pgsql opcache \
+    && docker-php-ext-install pdo_pgsql opcache bcmath \
     && apk del .build
 WORKDIR /app
 COPY --from=vendor /app .

@@ -13,7 +13,8 @@ services:
       retries: 12
     restart: unless-stopped
 
-  api:
+  api: &api
+    image: nadi-api
     build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile }
     environment:
       APP_NAME: NADI
@@ -37,6 +38,9 @@ services:
       SANCTUM_STATEFUL_DOMAINS: ${NADI_DOMAIN:-localhost:8080}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       NADI_ALLOW_REGISTRATION: ${NADI_ALLOW_REGISTRATION:-false}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
       AI_EXTERNAL_URL: ${AI_EXTERNAL_URL:-}
@@ -44,7 +48,17 @@ services:
       AI_EXTERNAL_KEY: ${AI_EXTERNAL_KEY:-}
       AI_TIMEOUT: ${AI_TIMEOUT:-120}
     depends_on: { db: { condition: service_healthy } }
+    # Ready once migrations are done and PHP answers.
+    healthcheck: { test: ["CMD-SHELL", "nc -z 127.0.0.1 9000"], interval: 5s, retries: 24 }
     restart: unless-stopped
+
+  # Sends due reminders every minute.
+  scheduler:
+    <<: *api
+    build: !reset null
+    command: ["php", "artisan", "schedule:work"]
+    depends_on: { api: { condition: service_healthy } }
+    healthcheck: { disable: true }
 
   web:
     build: { context: ., dockerfile: infrastructure/docker/web.Dockerfile }

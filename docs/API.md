@@ -14,8 +14,6 @@ Alamat dasar `/api/v1`. JSON, `snake_case`, autentikasi cookie sesi.
 
 **Idempotensi.** `POST finance/transactions` menerima header `Idempotency-Key` (UUID). `POST sync` menerima `{"operations": [{"key", "type": "capture.create", "payload"}]}` dan menjawab `done`, `duplicate`, atau `failed` per operasi.
 
-**Berulang.** `recurrence` pada tugas dan `frequency` pada transaksi rutin: `daily`, `weekdays`, `weekly`, `monthly`, `yearly`. Tugas berulang wajib punya `due_date`; menyelesaikannya membuat tugas berikutnya. `record` dan `skip` meminta `occurrence` (nilai `next_date` yang dilihat pengguna); bila jadwal sudah maju, jawabannya 409, jadi permintaan ulang tidak mencatat dua kali.
-
 **Filter utama.** `tasks`: `scope` (open, overdue, today, upcoming), `status`, `priority`, `project_id`, `goal_id`, `due_from`, `due_to`, `q`, `sort`. `finance/transactions`: `type`, `account_id`, `category_id`, `from`, `to`, `q`, `sort`. `memories`: `q`, `type`, `tag`, `favorite`, `archived`. `timeline`: `from`, `to`, `type`.
 
 Aturan setiap kolom ada di `*Request.php` modulnya.
@@ -74,6 +72,12 @@ Aturan setiap kolom ada di `*Request.php` modulnya.
 
 ### finance
 
+- `GET finance/recurring`
+- `POST finance/recurring`
+- `PATCH finance/recurring/{recurring}`
+- `DELETE finance/recurring/{recurring}`
+- `POST finance/recurring/{recurring}/record` mencatat jatuh tempo `due_date`; 409 bila sudah diproses
+- `POST finance/recurring/{recurring}/skip`
 - `GET finance/accounts`
 - `POST finance/accounts`
 - `PATCH finance/accounts/{account}`
@@ -84,12 +88,6 @@ Aturan setiap kolom ada di `*Request.php` modulnya.
 - `GET finance/categories`
 - `POST finance/categories`
 - `DELETE finance/categories/{category}`
-- `GET finance/recurring`
-- `POST finance/recurring`
-- `PATCH finance/recurring/{recurring}`
-- `DELETE finance/recurring/{recurring}`
-- `POST finance/recurring/{recurring}/record`
-- `POST finance/recurring/{recurring}/skip`
 - `GET finance/summary`
 - `GET finance/transactions`
 - `POST finance/transactions`
@@ -193,6 +191,13 @@ Aturan setiap kolom ada di `*Request.php` modulnya.
 - `GET tasks/{task}`
 - `PATCH tasks/{task}`
 - `DELETE tasks/{task}`
+
+### push
+
+- `GET push/subscriptions` perangkat, kunci publik, dan status penjadwal
+- `POST push/subscriptions`
+- `DELETE push/subscriptions/{subscription}`
+- `POST push/subscriptions/{subscription}/test`
 
 ### timeline
 

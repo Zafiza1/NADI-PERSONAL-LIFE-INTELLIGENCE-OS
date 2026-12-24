@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router'
 import { cx, Dialog, IconButton, Skeleton } from '../components/ui'
 import { useOutbox } from '../lib/outbox'
+import { usePush } from '../lib/push'
 import { useSync, useUser } from '../lib/session'
 import { Mark } from '../modules/auth/Auth'
 import { CaptureBox } from '../modules/capture/CaptureBox'
@@ -26,6 +27,7 @@ function useOnline() {
 export default function Shell() {
   const user = useUser()
   useSync(user.id)
+  usePush(user.id)
   const { sidebar, aiPanel, command, capture, set } = useUi()
   const { pathname } = useLocation()
   const [params, setParams] = useSearchParams()

@@ -2,25 +2,34 @@
 
 namespace App\Shared;
 
-use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
-/** Dates of repeating records. The anchor day keeps "the 31st" from sliding to the 28th after February. */
 final class Recurrence
 {
-    public const FREQUENCIES = ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
+    public const RULES = ['daily', 'weekly', 'monthly', 'yearly'];
 
-    public static function next(CarbonImmutable $date, string $frequency, int $anchorDay): CarbonImmutable
+    /**
+     * The first occurrence after $from that is not before $notBefore.
+     * $day is the intended day of month, so "every 31st" returns to the 31st after February.
+     */
+    public static function next(CarbonInterface $from, string $rule, int $day, ?CarbonInterface $notBefore = null): string
     {
-        return match ($frequency) {
-            'daily' => $date->addDay(),
-            'weekdays' => $date->addWeekday(),
-            'weekly' => $date->addWeek(),
-            'monthly' => self::onDay($date->startOfMonth()->addMonth(), $anchorDay),
-            'yearly' => self::onDay($date->startOfMonth()->addYear(), $anchorDay),
-        };
+        $from = $from->toImmutable()->startOfDay();
+        $floor = $notBefore?->toDateString() ?? '';
+        for ($i = 1; ; $i++) {
+            $date = match ($rule) {
+                'daily' => $from->addDays($i),
+                'weekly' => $from->addWeeks($i),
+                'monthly' => self::onDay($from->startOfMonth()->addMonths($i), $day),
+                'yearly' => self::onDay($from->startOfMonth()->addYears($i), $day),
+            };
+            if ($date->toDateString() >= $floor) {
+                return $date->toDateString();
+            }
+        }
     }
 
-    private static function onDay(CarbonImmutable $month, int $day): CarbonImmutable
+    private static function onDay(CarbonInterface $month, int $day): CarbonInterface
     {
         return $month->setDay(min($day, $month->daysInMonth));
     }

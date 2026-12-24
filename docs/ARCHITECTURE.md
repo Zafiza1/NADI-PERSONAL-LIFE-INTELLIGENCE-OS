@@ -19,6 +19,8 @@ Setiap folder di `apps/api/app/Modules` memiliki model, request (validasi), serv
 
 **Life Graph.** Catatan utama berbagi id dengan barisnya di `life_nodes`. Karena itu hubungan bebas dan linimasa memakai foreign key sungguhan, dan menghapus catatan ikut membersihkan keduanya. Hubungan struktural (tugas → proyek → tujuan) dibaca dari kolomnya sendiri, tidak digandakan.
 
+**Pengingat.** `nadi:remind` berjalan tiap menit (container `scheduler`). Dua jenis pesan saja: satu ringkasan harian dan acara yang akan mulai. Kunci di `notification_log` diklaim sebelum mengirim, sehingga pesan tidak terkirim dua kali, dan dilepas lagi bila pengiriman gagal sementara. Ringkasan yang terlewat lebih dari tiga jam tidak dikirim.
+
 ## Frontend
 
 - `lib/query.ts` membaca lewat `useApi(path)`, menulis lewat `useWrite()`. Setiap penulisan menyegarkan semua yang tampak, karena satu transaksi menggeser saldo, anggaran, tujuan, dan dashboard sekaligus.

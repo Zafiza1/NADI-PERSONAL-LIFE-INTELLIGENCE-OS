@@ -4,72 +4,57 @@ namespace App\Modules\Finance;
 
 use App\Modules\Identity\User;
 use App\Shared\Recurrence;
-use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class RecurringService
 {
-    private const MONEY = ['type', 'account_id', 'to_account_id', 'category_id', 'goal_id', 'amount_minor', 'to_amount_minor', 'description', 'notes'];
+    private const COPIED = ['type', 'account_id', 'to_account_id', 'category_id', 'goal_id', 'amount_minor', 'description'];
 
     public function __construct(private FinanceService $finance) {}
 
-    /** @param int|null $withinDays only schedules that fall due within this many days */
-    public function list(User $user, ?int $withinDays = null): Collection
+    public function query(User $user): Builder
     {
-        $today = $user->today();
-
-        return RecurringTransaction::ownedBy($user)->with(Transaction::WITH)
-            ->when($withinDays !== null, fn ($q) => $q->where('next_date', '<=', $today->addDays($withinDays)->toDateString()))
-            ->orderBy('next_date')->orderBy('created_at')->get()
-            ->map(fn (RecurringTransaction $r) => $r->toArray() + ['due' => $r->next_date->toDateString() <= $today->toDateString()]);
+        return RecurringTransaction::ownedBy($user)->with(Transaction::WITH)->orderBy('next_date')->orderBy('id');
     }
 
-    public function save(User $user, ?RecurringTransaction $schedule, array $data): RecurringTransaction
+    public function save(User $user, ?RecurringTransaction $plan, array $data): RecurringTransaction
     {
-        $schedule ??= tap(new RecurringTransaction, fn ($r) => $r->user_id = $user->id);
-        // The same rules as a real transaction, so an occurrence never fails for a reason visible today.
-        $money = $this->finance->validated($user, Arr::only($data, self::MONEY) + $schedule->only(self::MONEY));
-        $schedule->fill($money->only([...self::MONEY, 'currency']) + Arr::only($data, ['frequency', 'next_date']));
-        if ($schedule->isDirty('next_date')) {
-            $schedule->anchor_day = $schedule->next_date->day;
+        $plan ??= tap(new RecurringTransaction, fn ($p) => $p->user_id = $user->id);
+        $plan->fill($data);
+        if ($plan->isDirty('next_date')) {
+            $plan->day = $plan->next_date->day;
         }
-        $schedule->save();
+        // Held to the same rules as the transactions it will produce.
+        $plan->fill(Arr::only($this->finance->check($user, $plan->only(self::COPIED))->getAttributes(), ['currency', 'to_account_id', 'category_id']));
+        $plan->save();
 
-        return $schedule->refresh()->load(Transaction::WITH);
+        return $plan->refresh()->load(Transaction::WITH);
     }
 
-    /** Records the occurrence the user looked at, then moves the schedule on. A repeated request finds it already moved. */
-    public function record(User $user, RecurringTransaction $schedule, array $data): Transaction
+    /** Records the occurrence the user was looking at. A second click finds it already handled. */
+    public function record(User $user, RecurringTransaction $plan, string $dueDate, array $changes): Transaction
     {
-        return DB::transaction(function () use ($user, $schedule, $data) {
-            $schedule = $this->claim($schedule, $data['occurrence']);
-            $saved = $this->finance->save($user, null, Arr::only($data, ['date', 'amount_minor', 'to_amount_minor']) + $schedule->only(self::MONEY));
-            $this->advance($schedule);
+        return DB::transaction(function () use ($user, $plan, $dueDate, $changes) {
+            $plan = $this->advance($plan, $dueDate);
 
-            return $saved;
+            return $this->finance->save($user, null, $changes + ['date' => min($dueDate, $user->today()->toDateString())] + $plan->only(self::COPIED));
         });
     }
 
-    public function skip(RecurringTransaction $schedule, string $occurrence): RecurringTransaction
+    public function skip(RecurringTransaction $plan, string $dueDate): RecurringTransaction
     {
-        return DB::transaction(fn () => $this->advance($this->claim($schedule, $occurrence)));
+        return DB::transaction(fn () => $this->advance($plan, $dueDate)->load(Transaction::WITH));
     }
 
-    private function claim(RecurringTransaction $schedule, string $occurrence): RecurringTransaction
+    /** Missed occurrences are kept: each one is recorded or skipped by the user. */
+    private function advance(RecurringTransaction $plan, string $dueDate): RecurringTransaction
     {
-        $schedule = RecurringTransaction::whereKey($schedule->id)->lockForUpdate()->firstOrFail();
-        abort_if($schedule->next_date->toDateString() !== $occurrence, 409, 'Jadwal ini sudah diproses. Muat ulang untuk melihat tanggal berikutnya.');
+        $plan = RecurringTransaction::whereKey($plan->id)->lockForUpdate()->firstOrFail();
+        abort_if($plan->next_date->toDateString() !== $dueDate, 409, 'Jadwal ini sudah diproses.');
+        $plan->update(['next_date' => Recurrence::next($plan->next_date, $plan->frequency, $plan->day)]);
 
-        return $schedule;
-    }
-
-    private function advance(RecurringTransaction $schedule): RecurringTransaction
-    {
-        $schedule->next_date = Recurrence::next(CarbonImmutable::parse($schedule->next_date->toDateString()), $schedule->frequency, $schedule->anchor_day);
-        $schedule->save();
-
-        return $schedule->load(Transaction::WITH);
+        return $plan;
     }
 }

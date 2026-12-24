@@ -10,7 +10,7 @@ export const inputClass = 'block w-full min-h-10 rounded-md border border-line b
 
 export interface FieldDef {
   name: string; label: string; hint?: ReactNode; half?: boolean; required?: boolean
-  type?: 'text' | 'email' | 'password' | 'textarea' | 'select' | 'date' | 'datetime-local' | 'number' | 'money' | 'checkbox'
+  type?: 'text' | 'email' | 'password' | 'textarea' | 'select' | 'date' | 'datetime-local' | 'time' | 'number' | 'money' | 'checkbox'
   options?: { value: string; label: string }[]; empty?: string; rows?: number; /** Drop a value that is not among the options, e.g. after another field changed them. */ strict?: boolean; autoComplete?: string; placeholder?: string
   /** Currency of a money field, possibly depending on other values. */
   currency?: (v: FieldValues) => string

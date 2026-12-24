@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { Form } from '../../components/Form'
 import { Button, Confirm, PageHeader, Section } from '../../components/ui'
 import { useOutbox } from '../../lib/outbox'
+import { refreshPush } from '../../lib/push'
 import { useWrite } from '../../lib/query'
 import { useAuthActions, useUser } from '../../lib/session'
 import { toast, toastError } from '../../stores/ui'
@@ -27,7 +28,7 @@ export default function Profile() {
       <Section title="Identitas"><div className="pt-4"><Form key={user.name + user.email} submit="Simpan" values={user} fields={[{ name: 'name', label: 'Nama', autoComplete: 'name' }, { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' }]} onSubmit={async (body) => { await write.mutateAsync({ method: 'PATCH', path: 'auth/me', body }); toast('Profil disimpan.') }} /></div></Section>
       <Section title="Kata sandi" className="mt-10"><div className="pt-4"><Form key={round} submit="Ganti kata sandi" schema={z.looseObject({ password, password_confirmation: z.string().nullish() }).refine((v) => v.password === v.password_confirmation, { message: 'Tidak sama dengan kata sandi baru.', path: ['password_confirmation'] })}
         fields={[{ name: 'current_password', label: 'Kata sandi saat ini', type: 'password', autoComplete: 'current-password' }, { name: 'password', label: 'Kata sandi baru', type: 'password', autoComplete: 'new-password', half: true, hint: 'Minimal 10 karakter.' }, { name: 'password_confirmation', label: 'Ulangi', type: 'password', autoComplete: 'new-password', half: true }]}
-        onSubmit={async (body) => { await write.mutateAsync({ method: 'PUT', path: 'auth/password', body }); toast('Kata sandi diganti. Perangkat lain dikeluarkan.'); setRound(round + 1) }} /></div></Section>
+        onSubmit={async (body) => { await write.mutateAsync({ method: 'PUT', path: 'auth/password', body }); void refreshPush(user.id); toast('Kata sandi diganti. Perangkat lain dikeluarkan.'); setRound(round + 1) }} /></div></Section>
       {asking && <Confirm title="Tangkapan belum terkirim" confirm="Tetap keluar" onClose={() => setAsking(false)} onConfirm={leave}>{waiting} tangkapan hanya ada di perangkat ini dan akan hilang bila Anda keluar sekarang.</Confirm>}
     </div>
   )

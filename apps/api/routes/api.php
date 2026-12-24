@@ -10,6 +10,7 @@ use App\Modules\Intelligence\AiController;
 use App\Modules\Intelligence\DashboardController;
 use App\Modules\LifeGraph\LifeGraphController;
 use App\Modules\Memory\MemoryController;
+use App\Modules\Notifications\PushController;
 use App\Modules\Planning\CalendarController;
 use App\Modules\Projects\GoalController;
 use App\Modules\Projects\ProjectController;
@@ -71,6 +72,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('milestones/{milestone}', [ProjectController::class, 'destroyMilestone']);
     Route::apiResource('calendar', CalendarController::class)->parameters(['calendar' => 'event']);
 
+    Route::apiResource('finance/recurring', RecurringController::class)->except('show');
+    Route::post('finance/recurring/{recurring}/record', [RecurringController::class, 'record']);
+    Route::post('finance/recurring/{recurring}/skip', [RecurringController::class, 'skip']);
     Route::controller(FinanceController::class)->prefix('finance')->group(function () {
         Route::get('summary', 'summary');
         Route::get('accounts', 'accounts');
@@ -90,10 +94,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('budgets/{budget}', 'destroyBudget');
     });
 
-    Route::post('finance/recurring/{recurring}/record', [RecurringController::class, 'record']);
-    Route::post('finance/recurring/{recurring}/skip', [RecurringController::class, 'skip']);
-    Route::apiResource('finance/recurring', RecurringController::class)->except('show');
-
     Route::apiResource('memories', MemoryController::class);
     Route::get('tags', [MemoryController::class, 'tags']);
 
@@ -111,6 +111,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('skills', 'storeSkill');
         Route::patch('skills/{skill}', 'updateSkill');
         Route::delete('skills/{skill}', 'destroySkill');
+    });
+
+    Route::controller(PushController::class)->prefix('push/subscriptions')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::delete('{subscription}', 'destroy');
+        Route::post('{subscription}/test', 'test')->middleware('throttle:5,1');
     });
 
     Route::controller(ImpactController::class)->prefix('intelligence')->group(function () {

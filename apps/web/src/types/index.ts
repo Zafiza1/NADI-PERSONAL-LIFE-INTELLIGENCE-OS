@@ -3,7 +3,8 @@ type Named = { id: ID; name: string }
 
 export interface Settings {
   locale: string; timezone: string; currency: string; theme: 'dark' | 'light' | 'system'
-  daily_capacity_minutes: number; ai_provider: 'off' | 'ollama' | 'external'; ai_external_consent: boolean; onboarded_at: string | null
+  daily_capacity_minutes: number; ai_provider: 'off' | 'ollama' | 'external'; ai_external_consent: boolean
+  reminder_time: string | null; event_lead_minutes: number | null; push_details: boolean; onboarded_at: string | null
 }
 export interface User { id: ID; name: string; email: string; created_at: string; settings: Settings; currencies: Record<string, number> }
 
@@ -14,11 +15,12 @@ export interface LifeEvent { id: ID; kind: string; title: string; occurred_at: s
 
 export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled'
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
-export type Frequency = 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'yearly'
+export type Recurrence = 'daily' | 'weekly' | 'monthly' | 'yearly'
 export interface Task {
+  recurrence: Recurrence | null; next?: { id: ID; due_date: string } | null
   id: ID; title: string; description: string | null; status: TaskStatus; priority: Priority; category: string | null
   start_date: string | null; due_date: string | null; estimated_minutes: number | null; completed_at: string | null
-  project_id: ID | null; milestone_id: ID | null; goal_id: ID | null; recurrence: Frequency | null; version: number; project?: Named | null; goal?: Named | null
+  project_id: ID | null; milestone_id: ID | null; goal_id: ID | null; version: number; project?: Named | null; goal?: Named | null
 }
 export interface CalendarEvent { id: ID; title: string; description: string | null; location: string | null; starts_at: string; ends_at: string; project_id: ID | null }
 export interface Milestone { id: ID; project_id: ID; name: string; due_date: string | null; completed_at: string | null }
@@ -40,7 +42,7 @@ export interface Transaction {
   amount_minor: number; to_amount_minor: number | null; currency: string; date: string; description: string; notes: string | null
   account?: Named; to_account?: Named | null; category?: Named | null; goal?: Named | null
 }
-export interface Recurring extends Omit<Transaction, 'date'> { frequency: Frequency; next_date: string; due: boolean }
+export interface RecurringTransaction extends Omit<Transaction, 'date' | 'notes' | 'to_amount_minor'> { frequency: Recurrence; next_date: string }
 export interface Totals { income_minor: number; expense_minor: number; net_minor: number }
 export interface FinanceSummary extends Totals {
   month: string; currency: string; total_balance_minor: number; previous: Totals
@@ -88,7 +90,7 @@ export interface SavedScenario { id: ID; name: string; kind: string; result: Sim
 export interface Dashboard {
   date: string; priorities: Task[]; upcoming: Task[]; counts: { overdue: number; open: number; inbox: number }
   schedule: CalendarEvent[]; conflicts: Conflict[]; projects: Project[]; goals: Goal[]; habits: Habit[]
-  finance: Totals & { month: string; currency: string; total_balance_minor: number; today: Totals; budget_alerts: Budget[]; recurring: Recurring[] }
+  finance: Totals & { month: string; currency: string; total_balance_minor: number; today: Totals; budget_alerts: Budget[] }
   memories: Pick<Memory, 'id' | 'type' | 'title' | 'created_at'>[]; activity: LifeEvent[]; workload: WorkDay
   recommendations: { level: 'info' | 'warning' | 'danger'; text: string; to: string }[]
 }

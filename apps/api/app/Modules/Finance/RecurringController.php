@@ -11,15 +11,15 @@ class RecurringController extends ApiController
 
     public function index()
     {
-        return $this->ok($this->recurring->list($this->user()));
+        return $this->ok($this->recurring->query($this->user())->get());
     }
 
-    public function store(RecurringTransactionRequest $request)
+    public function store(RecurringRequest $request)
     {
         return $this->created($this->recurring->save($this->user(), null, $request->validated()));
     }
 
-    public function update(RecurringTransactionRequest $request, RecurringTransaction $recurring)
+    public function update(RecurringRequest $request, RecurringTransaction $recurring)
     {
         return $this->ok($this->recurring->save($this->user(), $recurring, $request->validated()));
     }
@@ -33,16 +33,17 @@ class RecurringController extends ApiController
 
     public function record(Request $request, RecurringTransaction $recurring)
     {
-        return $this->created($this->recurring->record($this->user(), $recurring, $request->validate([
-            'occurrence' => ['required', 'date_format:Y-m-d'],
-            'date' => ['required', 'date_format:Y-m-d'],
-            'amount_minor' => ['integer', 'min:1', 'max:9000000000000'],
-            'to_amount_minor' => ['integer', 'min:1', 'max:9000000000000'],
-        ])));
+        $data = $request->validate([
+            'due_date' => ['required', 'date_format:Y-m-d'],
+            'date' => ['sometimes', 'date_format:Y-m-d'],
+            'amount_minor' => ['sometimes', 'integer', 'min:1', 'max:9000000000000'],
+        ]);
+
+        return $this->created($this->recurring->record($this->user(), $recurring, $data['due_date'], collect($data)->except('due_date')->all()));
     }
 
     public function skip(Request $request, RecurringTransaction $recurring)
     {
-        return $this->ok($this->recurring->skip($recurring, $request->validate(['occurrence' => ['required', 'date_format:Y-m-d']])['occurrence']));
+        return $this->ok($this->recurring->skip($recurring, $request->validate(['due_date' => ['required', 'date_format:Y-m-d']])['due_date']));
     }
 }

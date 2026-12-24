@@ -47,8 +47,8 @@ final class FinanceService
         });
     }
 
-    /** An unsaved transaction that passed every rule, for schedules that will become transactions later. */
-    public function validated(User $user, array $data): Transaction
+    /** Applies the transaction rules without recording anything. */
+    public function check(User $user, array $data): Transaction
     {
         $transaction = new Transaction($data);
         $this->applyRules($user, $transaction);

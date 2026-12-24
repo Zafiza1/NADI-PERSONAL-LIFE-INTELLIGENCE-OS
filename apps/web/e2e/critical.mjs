@@ -18,7 +18,8 @@ const ollama = createServer((req, res) => {
   req.on('data', (c) => (raw += c)).on('end', () => { seen.push(JSON.parse(raw)); res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ message: queue.shift() ?? { role: 'assistant', content: 'Selesai.' } })) })
 }).listen(11434, process.env.NADI_STUB_HOST ?? '127.0.0.1')
 
-const browser = await chromium.launch()
+// Full Chromium: the slim headless shell accepts notifications but never shows them.
+const browser = await chromium.launch({ channel: 'chromium' })
 const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'id-ID', timezoneId: 'Asia/Jakarta' })
 const page = await context.newPage()
 page.setDefaultTimeout(4000)
@@ -170,28 +171,6 @@ await step('habits', async () => {
   await shot('growth')
 })
 
-await step('a repeating task returns, and a repeating bill waits for the person', async () => {
-  const day = (n) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(new Date(Date.now() + n * 86_400_000))
-  await go('/planning'); await b('Tugas').click()
-  await field(/Judul/).fill('Siram tanaman'); await field('Ulangi').selectOption('daily'); await b('Buat tugas').click()
-  await see('Tugas berulang butuh tenggat.')
-  await field('Tenggat').fill(day(0)); await b('Buat tugas').click(); await dialogGone()
-  const box = page.getByRole('checkbox', { name: 'Selesai: Siram tanaman' })
-  await box.first().click()
-  await page.getByRole('listitem').filter({ hasText: 'Siram tanaman' }).filter({ hasText: /Besok/i }).waitFor()
-
-  await go('/finance/recurring'); await b('Transaksi rutin').click()
-  await field(/Jumlah/).fill('350000'); await field(/Deskripsi/).fill('Internet rumah'); await field(/^Akun/).selectOption({ label: 'BCA' })
-  await field(/Jatuh tempo/).fill(day(-1)); await shot('recurring-form'); await b('Buat jadwal').click(); await dialogGone()
-  await see(/Terlewat/); await shot('recurring', true)
-  await go('/'); await page.getByRole('button', { name: 'Catat Internet rumah' }).click()
-  await b('Catat transaksi').click(); await dialogGone()
-  await page.getByRole('button', { name: 'Catat Internet rumah' }).waitFor({ state: 'detached' })
-  await go('/finance/transactions'); await see('Internet rumah')
-  assert.equal(await page.getByText('Internet rumah').count(), 1)
-  await go('/growth')
-})
-
 await step('command bar finds records by keyboard', async () => {
   await page.keyboard.press('Control+k'); await page.getByRole('combobox').fill('rendang'); await page.getByRole('option', { name: /Resep rendang/ }).first().waitFor()
   await shot('command'); await page.keyboard.press('Enter'); await page.waitForURL(/memory\/.+/)
@@ -201,7 +180,7 @@ await step('opens offline, shows cached data, and syncs an offline capture exact
   await go('/'); await page.evaluate(() => navigator.serviceWorker.ready); await go('/')
   await see('Prioritas'); await page.waitForTimeout(1800) // cache writes are throttled to one per second
   await context.setOffline(true)
-  await page.reload(); await see('Selamat'); await see('Tulis isi').catch(() => see('Prioritas')); await see(/Rp7\.540\.000/) // after the repeating bill
+  await page.reload(); await see('Selamat'); await see('Tulis isi').catch(() => see('Prioritas')); await see(/Rp7\.890\.000/)
   await page.getByLabel('Tangkap cepat', { exact: true }).fill('harus servis motor besok'); await b('Tangkap').click()
   await see(/Tersimpan di perangkat ini/); await see(/Offline, 1 menunggu/)
   await shot('offline')
@@ -210,6 +189,53 @@ await step('opens offline, shows cached data, and syncs an offline capture exact
   await link('Capture Inbox').click(); await see('Servis motor'); await see(/ditangkap offline/)
   assert.equal(await page.getByText('harus servis motor besok').count(), 1)
   await shot('inbox', true)
+})
+
+await step('recurring task and transaction', async () => {
+  await go('/planning'); await b('Tugas').click(); await field(/Judul/).fill('Siram tanaman')
+  const due = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+  await field('Tenggat').fill(due); await field('Ulangi').selectOption({ label: 'Tiap minggu' }); await shot('task-recurring'); await b('Buat tugas').click(); await dialogGone()
+  await page.getByRole('checkbox', { name: 'Selesai: Siram tanaman' }).click(); await see(/^Berikutnya: /)
+  assert.equal(await page.getByRole('checkbox', { name: 'Selesai: Siram tanaman' }).count(), 1)
+
+  await go('/finance/recurring'); await b('Buat transaksi rutin').click()
+  await field(/Jumlah/).fill('350000'); await field(/Deskripsi/).fill('Internet'); await field('Kategori').selectOption({ label: 'Tagihan' }); await b('Simpan').click(); await dialogGone()
+  await go('/'); await see('Internet jatuh tempo hari ini.'); await see(/Rp7\.890\.000/)
+  await page.getByRole('link', { name: 'Internet jatuh tempo hari ini.' }).click(); await shot('recurring')
+  await b('Catat Internet').click(); await b('Catat transaksi').click(); await dialogGone()
+  await go('/'); await see(/Rp7\.540\.000/)
+  assert.equal(await page.getByText('Internet jatuh tempo hari ini.').count(), 0)
+})
+
+await step('notifications: enable, receive, open the right screen', async () => {
+  await go('/settings'); await page.waitForLoadState('networkidle')
+  if (await page.getByText('Belum dikonfigurasi di server. Buat').count()) return console.log('   skipped: no VAPID keys on this server')
+  // Only the vendor's subscription service is replaced; worker, permission, API and display are real.
+  await context.grantPermissions(['notifications'])
+  await context.addInitScript(() => {
+    const make = (key) => ({ options: { applicationServerKey: key.buffer }, toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/e2e', keys: { p256dh: 'B' + 'A'.repeat(86), auth: 'A'.repeat(22) } }), unsubscribe: async () => { localStorage.removeItem('e2e.sub'); return true } })
+    PushManager.prototype.getSubscription = async () => { const k = localStorage.getItem('e2e.sub'); return k ? make(Uint8Array.from(JSON.parse(k))) : null }
+    PushManager.prototype.subscribe = async (o) => { localStorage.setItem('e2e.sub', JSON.stringify([...o.applicationServerKey])); return make(o.applicationServerKey) }
+  })
+  await go('/settings'); await b('Nyalakan di perangkat ini').click(); await see('perangkat ini'); await page.getByRole('button', { name: 'Kirim percobaan' }).waitFor()
+  await page.getByLabel('Ringkasan harian pukul').fill('06:30'); await page.getByLabel('Sebelum acara (menit)').fill('30'); await b('Simpan pengingat').click(); await see('Pengingat disimpan.')
+  await page.reload(); assert.equal(await page.getByLabel('Ringkasan harian pukul').inputValue(), '06:30'); await shot('notifications', true)
+
+  const cdp = await context.newCDPSession(page); const found = new Promise((r) => cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => e.registrations[0] && r(e.registrations[0].registrationId)))
+  await cdp.send('ServiceWorker.enable')
+  const message = { origin: new globalThis.URL(URL).origin, registrationId: await found, data: JSON.stringify({ title: 'Rapat klien', body: 'Mulai pukul 09.00.', url: '/planning/calendar', tag: 'event:1' }) }
+  const shown = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title}: ${n.body}`))
+  // DevTools drops a message while the worker is still starting; the same tag never shows twice.
+  for (let i = 0; i < 10 && !(await shown()).length; i++) { await cdp.send('ServiceWorker.deliverPushMessage', message); await page.waitForTimeout(300) }
+  assert.deepEqual(await shown(), ['Rapat klien: Mulai pukul 09.00.'])
+  // Older workers may linger in the list; the one holding the notification is the live one.
+  const clicked = await Promise.all(context.serviceWorkers().map((w) => w.evaluate(async () => {
+    const [notification] = await self.registration.getNotifications()
+    if (notification) self.dispatchEvent(new NotificationEvent('notificationclick', { notification }))
+    return !!notification
+  }).catch(() => false)))
+  assert.ok(clicked.includes(true), 'no worker holds the notification')
+  await page.waitForURL('**/planning/calendar')
 })
 
 await step('today with a full day', async () => { await go('/'); await see('Perlu perhatian'); await shot('today', true); await b('Tinjauan malam').click(); await see(/Selesai \(/); await shot('review') })
@@ -234,6 +260,7 @@ await step('every screen fits phone, tablet and desktop, in both themes', async 
 await step('logout erases local data', async () => {
   await go('/profile'); await b('Keluar').click(); await page.getByRole('heading', { name: 'Masuk' }).waitFor()
   await page.waitForTimeout(1500)
+  assert.deepEqual(await page.evaluate(() => [localStorage.getItem('nadi.push'), localStorage.getItem('e2e.sub')]), [null, null], 'notifications still on after logout')
   const left = await page.evaluate(() => new Promise((r) => { const o = indexedDB.open('nadi'); o.onsuccess = () => { const q = o.result.transaction('cache').objectStore('cache').getAll(); q.onsuccess = () => r(JSON.stringify(q.result)) } }))
   assert.ok(!left.includes('rendang') && !left.includes('budi@example.test'), 'personal data left on the device')
 })

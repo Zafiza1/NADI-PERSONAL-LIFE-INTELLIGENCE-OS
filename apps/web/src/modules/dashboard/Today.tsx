@@ -11,7 +11,6 @@ import { toastError } from '../../stores/ui'
 import type { Dashboard, Review } from '../../types'
 import { CaptureBox } from '../capture/CaptureBox'
 import { HabitCheck } from '../growth/HabitCheck'
-import { RecurringRow } from '../finance/Recurring'
 import { EditTask } from '../planning/TaskDialog'
 import { Pulse } from './Pulse'
 
@@ -59,7 +58,6 @@ export default function Today() {
                   {d.schedule.length ? <ul className="divide-y divide-line">{d.schedule.map((e) => <li key={e.id}><Link to={`/planning/calendar?open=${e.id}`} className={cx('flex gap-4 py-2.5 hover:text-accent-text', Date.parse(e.ends_at) < +now && 'text-muted')}><span className="num w-24 shrink-0 text-muted">{time(e.starts_at)}–{time(e.ends_at)}</span><span className="min-w-0">{e.title}</span></Link></li>)}</ul>
                     : <Empty>Tidak ada acara hari ini.</Empty>}
                 </Section>
-                {!!d.finance.recurring?.length && <Section title="Transaksi rutin" action={<More to="/finance/recurring">Semua</More>}><ul className="divide-y divide-line">{d.finance.recurring.map((r) => <RecurringRow key={r.id} item={r} />)}</ul></Section>}
                 <Section title="Keuangan bulan ini" action={<More to="/finance">Finance</More>}>
                   <p className="num pt-3 text-2xl font-semibold tracking-tight">{money(d.finance.total_balance_minor, d.finance.currency)}</p>
                   <p className="text-sm text-muted">Saldo semua akun {d.finance.currency}</p>

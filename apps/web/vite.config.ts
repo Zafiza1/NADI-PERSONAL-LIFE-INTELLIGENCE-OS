@@ -31,7 +31,7 @@ export default defineConfig({
         shortcuts: [{ name: 'Tangkap cepat', url: '/?capture=1' }],
       },
       // Only the app shell is cached here. Personal data lives in IndexedDB, where logout can erase it.
-      workbox: { navigateFallbackDenylist: [/^\/api/, /^\/sanctum/], globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: { importScripts: ['/push-sw.js'], navigateFallbackDenylist: [/^\/api/, /^\/sanctum/], globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
     }),
   ],
   build: { assetsInlineLimit: 0 }, // data: URLs would need a weaker Content-Security-Policy

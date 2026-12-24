@@ -14,5 +14,5 @@
 | 10 | Teks antarmuka Indonesia, nama modul Inggris | Mengikuti spesifikasi navigasi |
 | 11 | Setiap penulisan menyegarkan semua data yang tampak | Satu catatan memengaruhi banyak layar; benar lebih penting daripada hemat permintaan |
 | 12 | Pencarian teks penuh PostgreSQL, tanpa vektor | Cukup untuk MVP; semantik ada di luar cakupan |
-| 13 | Transaksi rutin dikonfirmasi, tidak dicatat otomatis | Tagihan berubah dan bisa telat; saldo harus sesuai kenyataan. Tidak perlu penjadwal |
-| 14 | Aturan pengulangan berpindah ke tugas berikutnya saat tugas selesai | Hanya satu tugas terbuka per rangkaian; membatalkan penyelesaian cukup menarik satu tugas |
+| 13 | Tugas berikutnya dibuat saat yang sekarang selesai, bukan oleh penjadwal | Tidak ada tumpukan tugas terlewat dan tidak ada proses tambahan |
+| 14 | Hanya dua jenis notifikasi: ringkasan harian dan sebelum acara | Pengingat per tugas cepat diabaikan; tugas di NADI bertanggal, bukan berjam |

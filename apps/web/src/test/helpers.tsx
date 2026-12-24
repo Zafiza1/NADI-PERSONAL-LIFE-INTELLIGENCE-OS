@@ -9,7 +9,7 @@ type Handler = (body: any, path: string) => { status?: number; data?: unknown; m
 
 export const user = {
   id: 'u1', name: 'Budi Santoso', email: 'budi@example.test', created_at: '2026-01-01T00:00:00Z', currencies: { IDR: 0, USD: 2 },
-  settings: { locale: 'id-ID', timezone: 'Asia/Jakarta', currency: 'IDR', theme: 'dark', daily_capacity_minutes: 360, ai_provider: 'off', ai_external_consent: false, onboarded_at: '2026-01-01T00:00:00Z' },
+  settings: { locale: 'id-ID', timezone: 'Asia/Jakarta', currency: 'IDR', theme: 'dark', daily_capacity_minutes: 360, ai_provider: 'off', ai_external_consent: false, reminder_time: '07:00', event_lead_minutes: 15, push_details: true, onboarded_at: '2026-01-01T00:00:00Z' },
 }
 
 /** Answers API calls from a table keyed "METHOD path"; unknown GETs return an empty list. Returns the recorded calls. */
