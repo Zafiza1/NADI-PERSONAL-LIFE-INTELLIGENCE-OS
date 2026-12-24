@@ -11,8 +11,8 @@ Today dan tinjauan malam, Universal Capture, Planning (daftar, kalender, papan, 
 | Pemeriksaan | Hasil |
 |---|---|
 | Tes API (PostgreSQL) | 88 lolos, 675 assertion |
-| Tes frontend | 17 lolos |
-| End-to-end Chromium terhadap build produksi lokal | 18 langkah lolos, tanpa galat konsol |
+| Tes frontend | 18 lolos |
+| End-to-end Chromium terhadap stack Docker (WSL) | 18 langkah lolos, tanpa galat konsol |
 | Tampilan di 360, 820, dan 1360 px | Tidak ada layar yang meluber |
 | TypeScript, Pint | Bersih; oxlint hanya memberi peringatan |
 | `composer audit`, `npm audit` (produksi) | Tidak ada temuan |
@@ -23,7 +23,6 @@ End-to-end memakai pengganti Ollama berskrip agar hasilnya tetap; model sungguha
 
 ## Belum diuji
 
-- Stack Docker sejak perubahan tugas offline ditambahkan
 - Pengiriman notifikasi lewat Google, Apple, atau Mozilla sungguhan. Yang sudah diuji: enkripsi dibuka penerima independen, dan tampilan serta klik di Chromium
 - Penyedia AI eksternal sungguhan (hanya dengan respons tiruan)
 - Pemasangan di ponsel fisik, Safari, dan Firefox
