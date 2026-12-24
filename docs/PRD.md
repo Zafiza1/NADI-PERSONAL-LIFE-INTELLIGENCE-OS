@@ -21,6 +21,7 @@
 | RULE-011 | Transaksi rutin hanya mengingatkan; saldo berubah setelah pengguna mencatatnya |
 | RULE-012 | Menyelesaikan tugas berulang membuat tepat satu tugas berikutnya |
 | RULE-013 | Notifikasi hanya ke perangkat yang menyalakannya, dan setiap pengingat terkirim sekali |
+| RULE-014 | Mutasi bank baru tersimpan setelah ditinjau, dan baris yang sama tidak pernah masuk dua kali |
 
 ## Di luar MVP
 

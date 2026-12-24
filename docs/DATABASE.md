@@ -10,6 +10,7 @@ PostgreSQL 15 atau lebih baru (memakai `SET NULL (kolom)` dan `NULLS NOT DISTINC
 - **Pencarian memori** kolom `tsvector` yang dibuat otomatis dengan indeks GIN. Konfigurasi `simple`, jadi tidak mengenali imbuhan Indonesia; pencarian awalan menutupi sebagian kebutuhan itu.
 - **Versi** kolom `version` pada tugas dan memori untuk mendeteksi perubahan bersamaan.
 - **Pengulangan** `tasks.recurs_from_id` unik, jadi satu tugas hanya punya satu penerus. Hari yang dimaksud disimpan terpisah agar "tiap tanggal 31" kembali ke 31 setelah Februari.
+- **Impor** `financial_transactions.import_ref` (sidik jari baris mutasi) unik per pengguna, jadi baris yang sama tidak bisa tersimpan dua kali.
 - **Penghapusan** permanen, kecuali transaksi yang ditandai terhapus untuk jejak audit. Menghapus akun menghapus semuanya.
 - **Waktu** disimpan UTC; tanggal kalender disimpan sebagai `date`. Batas hari mengikuti zona waktu pengguna.
 

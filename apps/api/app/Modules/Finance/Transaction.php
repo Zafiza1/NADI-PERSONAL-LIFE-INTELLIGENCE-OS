@@ -15,7 +15,7 @@ class Transaction extends OwnedModel
 
     protected $casts = ['date' => 'date:Y-m-d'];
 
-    protected $hidden = ['user_id', 'deleted_at'];
+    protected $hidden = ['user_id', 'deleted_at', 'import_ref'];
 
     public const WITH = ['account:id,name', 'toAccount:id,name', 'category:id,name', 'goal:id,name'];
 

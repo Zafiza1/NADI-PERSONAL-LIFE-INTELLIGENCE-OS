@@ -22,7 +22,7 @@ const ollama = createServer((req, res) => {
 const browser = await chromium.launch({ channel: 'chromium' })
 const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'id-ID', timezoneId: 'Asia/Jakarta' })
 const page = await context.newPage()
-page.setDefaultTimeout(4000)
+page.setDefaultTimeout(Number(process.env.NADI_TIMEOUT ?? 4000))
 const problems = []
 page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
 page.on('console', (m) => { if (m.type() === 'error' && !/401|422|503|ERR_INTERNET|Failed to load resource/.test(m.text())) problems.push(m.text().slice(0, 300)) })
@@ -223,6 +223,17 @@ await step('edits tasks offline, merges them, and asks when another device chang
   assert.deepEqual([c.title, c.category, c.priority], ['Cat pagar depan', 'Rumah', 'low'])
 })
 
+await step('imports a bank statement once, after review', async () => {
+  const today = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta' }).format(new Date())
+  const csv = `Informasi Rekening\nTanggal,Keterangan,Cabang,Jumlah,,Saldo\n${today},KOPI TUKU,'0000,"27,500.00",DB,"0"\n${today},BUNGA,'0000,"27,500.00",CR,"0"\nSaldo Akhir,:,"0"\n`
+  const upload = () => page.getByLabel('File CSV').setInputFiles({ name: 'mutasi.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await go('/finance'); await b('Impor CSV').click(); await page.locator('#main select').first().selectOption({ label: 'BCA' })
+  await upload(); await see('2 dari 2 dipilih'); await see('Dilewati (1)'); await shot('import', true)
+  await b('Impor 2 transaksi').click(); await see('2 transaksi diimpor.'); await see('KOPI TUKU')
+  await go('/finance/import'); await page.locator('#main select').first().selectOption({ label: 'BCA' }); await upload()
+  await see('Sudah pernah diimpor'); await see('0 dari 2 dipilih')
+})
+
 await step('recurring task and transaction', async () => {
   await go('/planning'); await b('Tugas').click(); await field(/Judul/).fill('Siram tanaman')
   const due = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
@@ -273,7 +284,7 @@ await step('notifications: enable, receive, open the right screen', async () => 
 await step('today with a full day', async () => { await go('/'); await see('Perlu perhatian'); await shot('today', true); await b('Tinjauan malam').click(); await see(/Selesai \(/); await shot('review') })
 
 await step('every screen fits phone, tablet and desktop, in both themes', async () => {
-  const paths = ['/', '/timeline', '/planning', '/planning/calendar', '/planning/board', '/planning/timeline', '/projects', '/goals', '/finance', '/finance/transactions', '/finance/recurring', '/finance/budgets', '/growth', '/memory', '/capture', '/ai', '/impact', '/settings', '/profile']
+  const paths = ['/', '/timeline', '/planning', '/planning/calendar', '/planning/board', '/planning/timeline', '/projects', '/goals', '/finance', '/finance/transactions', '/finance/recurring', '/finance/budgets', '/finance/import', '/growth', '/memory', '/capture', '/ai', '/impact', '/settings', '/profile']
   for (const [w, h] of [[360, 740], [820, 1180], [1360, 900]]) {
     await page.setViewportSize({ width: w, height: h })
     for (const p of paths) {
