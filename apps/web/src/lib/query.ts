@@ -1,4 +1,4 @@
-import { QueryCache, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QueryCache, QueryClient, useMutation, useQuery } from '@tanstack/react-query'
 import type { PersistedClient, Persister } from '@tanstack/react-query-persist-client'
 import { ApiError, request, type Reply } from './api'
 import { localDb } from './db'
@@ -17,6 +17,15 @@ export const queryClient: QueryClient = new QueryClient({
     mutations: { networkMode: 'always' },
   },
 })
+
+/**
+ * Refetches what is on screen. Callers wait briefly so the new data is there when a form closes, but never
+ * for long: the write has succeeded, and one lost connection must not hold the screen or the outbox.
+ */
+export const refresh = () => Promise.race([
+  queryClient.invalidateQueries({ queryKey: ['api'] }),
+  new Promise<void>((done) => setTimeout(done, 2000)),
+])
 
 /** Reads one API path. The path is the cache key, so identical reads are shared. */
 export function useApi<T>(path: string, options: { enabled?: boolean; keep?: boolean } = {}) {
@@ -40,10 +49,9 @@ export interface Write { method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; path: stri
  * balance, a budget, a goal, the dashboard), so refetching what is on screen beats tracking who depends on whom.
  */
 export function useWrite<T = unknown>() {
-  const client = useQueryClient()
   return useMutation({
     mutationFn: async (w: Write) => (await request<T>(w.method, w.path, w.body, w.headers)),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['api'] }),
+    onSuccess: refresh,
   })
 }
 

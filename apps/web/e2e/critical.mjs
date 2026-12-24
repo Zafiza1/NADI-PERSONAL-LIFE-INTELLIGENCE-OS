@@ -217,7 +217,7 @@ await step('edits tasks offline, merges them, and asks when another device chang
   await page.getByRole('link', { name: 'perlu dipilih' }).click()
   await b('Pilih versi').click(); await see('Cat pagar belakang'); await shot('offline-conflict')
   await b('Simpan versi saya').click(); await dialogGone()
-  await page.getByText('perlu dipilih').waitFor({ state: 'detached' })
+  await page.getByText('perlu dipilih').waitFor({ state: 'detached' }); await page.getByText(/\d menunggu/).waitFor({ state: 'detached' })
   const [a, c] = [await api('GET', `tasks/${done.id}`), await api('GET', `tasks/${edited.id}`)]
   assert.deepEqual([a.status, a.priority], ['completed', 'high'])
   assert.deepEqual([c.title, c.category, c.priority], ['Cat pagar depan', 'Rumah', 'low'])

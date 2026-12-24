@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { ApiError, request } from './api'
 import { localDb, type OutboxItem, type TaskItem } from './db'
-import { queryClient } from './query'
+import { refresh } from './query'
 import type { Task } from '../types'
 import type { TaskChanges } from './tasks'
 
@@ -84,7 +84,7 @@ export function flushOutbox(userId: string): Promise<Map<string, string>> {
           }
         }
         // Fresh data first, then drop the overlay: a finished task must not flash back to unfinished.
-        if (edited) await queryClient.invalidateQueries({ queryKey: ['api'] })
+        if (edited) await refresh()
         if (!progress) break // only temporary failures left; the next trigger retries them
       }
     } catch (e) {
@@ -93,7 +93,7 @@ export function flushOutbox(userId: string): Promise<Map<string, string>> {
       useOutbox.setState({ syncing: false })
       await refreshOutbox(userId)
     }
-    if (ids.size) void queryClient.invalidateQueries({ queryKey: ['api'] })
+    if (ids.size) void refresh()
     return ids
   }
   running = (running ?? Promise.resolve(new Map<string, string>())).then(run, run)

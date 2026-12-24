@@ -6,7 +6,7 @@ import { eraseLocalData, type TaskItem } from '../lib/db'
 import { enqueueTaskEdit, flushOutbox, keepMine, refreshOutbox, useOutbox } from '../lib/outbox'
 import { queryClient } from '../lib/query'
 import { withPending } from '../lib/tasks'
-import { EditTask } from '../modules/planning/TaskDialog'
+import { EditTask, NewTask } from '../modules/planning/TaskDialog'
 import type { Task } from '../types'
 import { mockApi, show } from './helpers'
 
@@ -18,6 +18,23 @@ const goOffline = () => {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
 }
 const answer = (status: string, extra = {}) => ({ 'POST sync': (b: { operations: { key: string }[] }) => ({ data: b.operations.map((o) => ({ key: o.key, status, id: 't1', ...extra })) }) })
+
+it('a saved form closes even when a refresh behind it never answers', async () => {
+  const u = userEvent.setup()
+  mockApi({ 'POST tasks': () => ({ status: 201, data: task }) })
+  const answered = globalThis.fetch
+  let saved = false
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') saved = true
+    else if (saved) return new Promise(() => {}) // a connection lost on a bad signal
+    return answered(url, init)
+  })
+  const close = vi.fn()
+  show(<NewTask onClose={close} />)
+  await u.type(await screen.findByLabelText(/Judul/), 'Bayar pajak')
+  await u.click(screen.getByRole('button', { name: 'Buat tugas' }))
+  await waitFor(() => expect(close).toHaveBeenCalled(), { timeout: 4000 })
+}, 10_000)
 
 describe('offline task edits', () => {
   beforeEach(async () => { await eraseLocalData(); await refreshOutbox('u1') })
