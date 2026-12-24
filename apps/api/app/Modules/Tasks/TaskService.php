@@ -64,16 +64,40 @@ final class TaskService
         });
     }
 
-    public function update(Task $task, array $data): Task
+    /**
+     * Applies an edit made offline. A field conflicts only when it changed here too and to something else,
+     * so edits to different fields from two devices both survive.
+     *
+     * @param  array{id: string, changes: array, base: array, changed_at: string}  $edit
+     */
+    public function merge(User $user, array $edit): Task
     {
-        return DB::transaction(function () use ($task, $data) {
+        return DB::transaction(function () use ($user, $edit) {
+            $task = Task::ownedBy($user)->whereKey($edit['id'])->lockForUpdate()->first()
+                ?? throw ValidationException::withMessages(['id' => 'Tugas ini sudah dihapus.']);
+            $now = $task->toArray();
+            $same = fn ($a, $b) => (string) $a === (string) $b;
+            foreach ($edit['changes'] as $field => $value) {
+                if (! $same($now[$field] ?? null, $value) && ! $same($now[$field] ?? null, $edit['base'][$field] ?? null)) {
+                    throw new VersionConflict($task->load(self::DETAIL));
+                }
+            }
+
+            return $this->update($task, $edit['changes'], CarbonImmutable::parse($edit['changed_at'])->utc()->min(now()));
+        });
+    }
+
+    /** @param CarbonImmutable|null $at when the user made the change, if that was before now */
+    public function update(Task $task, array $data, ?CarbonImmutable $at = null): Task
+    {
+        return DB::transaction(function () use ($task, $data, $at) {
             $task = Task::whereKey($task->id)->lockForUpdate()->with(['project:id,name', 'goal:id,name'])->firstOrFail();
             VersionConflict::check($task, $data['version'] ?? null);
             unset($data['version']);
 
             $task->fill($data);
             if ($statusChanged = $task->isDirty('status')) {
-                $task->completed_at = $task->status === 'completed' ? now() : null;
+                $task->completed_at = $task->status === 'completed' ? ($at ?? now()) : null;
             }
             $this->reconcile($task);
             if ($task->isDirty()) {
@@ -81,7 +105,7 @@ final class TaskService
                 $task->save();
             }
             if ($statusChanged && $task->status === 'completed') {
-                LifeEventOccurred::dispatch($task, 'task.completed', $task->title);
+                LifeEventOccurred::dispatch($task, 'task.completed', $task->title, at: $at);
             }
             if ($statusChanged) {
                 $this->syncNext($task->user, $task);

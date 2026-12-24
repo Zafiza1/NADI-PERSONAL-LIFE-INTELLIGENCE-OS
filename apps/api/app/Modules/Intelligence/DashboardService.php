@@ -113,11 +113,11 @@ final class DashboardService
         return [
             'from' => $range[0], 'to' => $range[1],
             'completed' => Task::ownedBy($user)->whereBetween('completed_at', [$from->utc(), $to->utc()])->orderBy('completed_at')->limit(50)->get(['id', 'title', 'completed_at']),
-            'incomplete' => $this->tasks->query($user, ['scope' => 'open', 'due_to' => $range[1]])->limit(20)->get(['id', 'title', 'due_date', 'priority', 'project_id', 'goal_id']),
+            'incomplete' => $this->tasks->query($user, ['scope' => 'open', 'due_to' => $range[1]])->limit(20)->get(['id', 'title', 'status', 'due_date', 'priority', 'project_id', 'goal_id']),
             'finance' => $this->finance->totals($user, ...$range, currency: $user->settings->currency) + ['currency' => $user->settings->currency],
             'memories' => Memory::ownedBy($user)->whereBetween('created_at', [$from->utc(), $to->utc()])->latest()->limit(20)->get(['id', 'type', 'title']),
             'habits_done' => LifeEvent::ownedBy($user)->where('kind', 'habit.completed')->whereBetween('occurred_at', [$from->utc(), $to->utc()])->count(),
-            'next' => $this->tasks->query($user, ['scope' => 'upcoming'])->limit(3)->get(['id', 'title', 'due_date', 'priority', 'project_id', 'goal_id']),
+            'next' => $this->tasks->query($user, ['scope' => 'upcoming'])->limit(3)->get(['id', 'title', 'status', 'due_date', 'priority', 'project_id', 'goal_id']),
         ];
     }
 }
