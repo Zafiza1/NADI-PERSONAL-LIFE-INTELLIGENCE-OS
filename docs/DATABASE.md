@@ -17,6 +17,6 @@ PostgreSQL 15 atau lebih baru (memakai `SET NULL (kolom)` dan `NULLS NOT DISTINC
 | Identitas | users, user_settings, sessions, audit_logs |
 | Life Graph | life_nodes, life_relationships, life_events, life_areas |
 | Perencanaan | goals, projects, project_milestones, tasks, calendar_events |
-| Keuangan | financial_accounts, financial_categories, financial_transactions, budgets |
+| Keuangan | financial_accounts, financial_categories, financial_transactions, recurring_transactions (jadwal, tidak memengaruhi saldo), budgets |
 | Memori dan pertumbuhan | memories, memory_tags, memory_tag_relations, decisions, routines, habits, habit_logs, skills |
 | Tangkapan dan kecerdasan | captures, ai_conversations, ai_messages, ai_action_proposals, simulation_scenarios, sync_operations |

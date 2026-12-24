@@ -18,6 +18,7 @@
 | RULE-008 | Life Impact menampilkan asumsi, sumber, dan batasannya, dan tidak pernah memutuskan |
 | RULE-009 | Aplikasi berjalan utuh tanpa AI |
 | RULE-010 | Data hanya keluar ke AI eksternal setelah persetujuan tercatat |
+| RULE-011 | Transaksi rutin hanya mengingatkan; uang tercatat setelah pengguna menekan Catat |
 
 ## Di luar MVP
 
