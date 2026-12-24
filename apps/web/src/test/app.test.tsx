@@ -3,13 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { ProposalCard } from '../components/ProposalCard'
 import { TransactionDialog } from '../modules/finance/dialogs'
+import { RecurringRow } from '../modules/finance/Recurring'
 import Chat from '../modules/intelligence/Chat'
 import { EditTask, NewTask } from '../modules/planning/TaskDialog'
 import Shell from '../layouts/Shell'
 import type { Proposal, Task } from '../types'
 import { mockApi, show } from './helpers'
 
-const task: Task = { id: 't1', title: 'Lama', description: null, status: 'pending', priority: 'medium', category: null, start_date: null, due_date: null, estimated_minutes: null, completed_at: null, project_id: null, milestone_id: null, goal_id: null, version: 3 }
+const task: Task = { id: 't1', title: 'Lama', description: null, status: 'pending', priority: 'medium', category: null, start_date: null, due_date: null, estimated_minutes: null, completed_at: null, project_id: null, milestone_id: null, goal_id: null, recurrence: null, version: 3 }
 const accounts = [{ id: 'a1', name: 'Kas', currency: 'IDR', archived_at: null }, { id: 'a2', name: 'Dolar', currency: 'USD', archived_at: null }]
 const categories = [{ id: 'c1', name: 'Makanan', kind: 'expense' }, { id: 'c2', name: 'Gaji', kind: 'income' }]
 const finance = { 'GET finance/accounts': () => ({ data: accounts }), 'GET finance/categories': () => ({ data: categories }) }
@@ -96,6 +97,18 @@ describe('shell', () => {
     await u.type(await screen.findByRole('combobox'), 'keuangan{Enter}')
     await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
     expect(screen.getAllByRole('link', { name: 'Finance' })[0]).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('records the bill occurrence that was shown, with the amount actually paid', async () => {
+    const u = userEvent.setup()
+    const calls = mockApi({ 'POST finance/recurring/r1/record': () => ({ status: 201, data: {} }) })
+    show(<ul><RecurringRow item={{ id: 'r1', type: 'expense', account_id: 'a1', to_account_id: null, category_id: null, goal_id: null, amount_minor: 300000, to_amount_minor: null, currency: 'IDR', description: 'Internet', notes: null, frequency: 'monthly', next_date: '2026-01-31', due: true }} /></ul>)
+    await u.click(screen.getByRole('button', { name: 'Catat Internet' }))
+    const amount = screen.getByLabelText(/Jumlah/)
+    await u.clear(amount)
+    await u.type(amount, '310000')
+    await u.click(screen.getByRole('button', { name: 'Catat transaksi' }))
+    await waitFor(() => expect(calls.find((c) => c.key === 'POST finance/recurring/r1/record')?.body).toMatchObject({ occurrence: '2026-01-31', date: '2026-01-31', amount_minor: 310000 }))
   })
 
   it('explains how to enable AI instead of showing a dead chat box', () => {

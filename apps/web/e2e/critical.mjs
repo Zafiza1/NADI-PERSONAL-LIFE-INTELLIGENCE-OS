@@ -170,6 +170,28 @@ await step('habits', async () => {
   await shot('growth')
 })
 
+await step('a repeating task returns, and a repeating bill waits for the person', async () => {
+  const day = (n) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(new Date(Date.now() + n * 86_400_000))
+  await go('/planning'); await b('Tugas').click()
+  await field(/Judul/).fill('Siram tanaman'); await field('Ulangi').selectOption('daily'); await b('Buat tugas').click()
+  await see('Tugas berulang butuh tenggat.')
+  await field('Tenggat').fill(day(0)); await b('Buat tugas').click(); await dialogGone()
+  const box = page.getByRole('checkbox', { name: 'Selesai: Siram tanaman' })
+  await box.first().click()
+  await page.getByRole('listitem').filter({ hasText: 'Siram tanaman' }).filter({ hasText: /Besok/i }).waitFor()
+
+  await go('/finance/recurring'); await b('Transaksi rutin').click()
+  await field(/Jumlah/).fill('350000'); await field(/Deskripsi/).fill('Internet rumah'); await field(/^Akun/).selectOption({ label: 'BCA' })
+  await field(/Jatuh tempo/).fill(day(-1)); await shot('recurring-form'); await b('Buat jadwal').click(); await dialogGone()
+  await see(/Terlewat/); await shot('recurring', true)
+  await go('/'); await page.getByRole('button', { name: 'Catat Internet rumah' }).click()
+  await b('Catat transaksi').click(); await dialogGone()
+  await page.getByRole('button', { name: 'Catat Internet rumah' }).waitFor({ state: 'detached' })
+  await go('/finance/transactions'); await see('Internet rumah')
+  assert.equal(await page.getByText('Internet rumah').count(), 1)
+  await go('/growth')
+})
+
 await step('command bar finds records by keyboard', async () => {
   await page.keyboard.press('Control+k'); await page.getByRole('combobox').fill('rendang'); await page.getByRole('option', { name: /Resep rendang/ }).first().waitFor()
   await shot('command'); await page.keyboard.press('Enter'); await page.waitForURL(/memory\/.+/)
@@ -179,7 +201,7 @@ await step('opens offline, shows cached data, and syncs an offline capture exact
   await go('/'); await page.evaluate(() => navigator.serviceWorker.ready); await go('/')
   await see('Prioritas'); await page.waitForTimeout(1800) // cache writes are throttled to one per second
   await context.setOffline(true)
-  await page.reload(); await see('Selamat'); await see('Tulis isi').catch(() => see('Prioritas')); await see(/Rp7\.890\.000/)
+  await page.reload(); await see('Selamat'); await see('Tulis isi').catch(() => see('Prioritas')); await see(/Rp7\.540\.000/) // after the repeating bill
   await page.getByLabel('Tangkap cepat', { exact: true }).fill('harus servis motor besok'); await b('Tangkap').click()
   await see(/Tersimpan di perangkat ini/); await see(/Offline, 1 menunggu/)
   await shot('offline')
@@ -193,7 +215,7 @@ await step('opens offline, shows cached data, and syncs an offline capture exact
 await step('today with a full day', async () => { await go('/'); await see('Perlu perhatian'); await shot('today', true); await b('Tinjauan malam').click(); await see(/Selesai \(/); await shot('review') })
 
 await step('every screen fits phone, tablet and desktop, in both themes', async () => {
-  const paths = ['/', '/timeline', '/planning', '/planning/calendar', '/planning/board', '/planning/timeline', '/projects', '/goals', '/finance', '/finance/transactions', '/finance/budgets', '/growth', '/memory', '/capture', '/ai', '/impact', '/settings', '/profile']
+  const paths = ['/', '/timeline', '/planning', '/planning/calendar', '/planning/board', '/planning/timeline', '/projects', '/goals', '/finance', '/finance/transactions', '/finance/recurring', '/finance/budgets', '/growth', '/memory', '/capture', '/ai', '/impact', '/settings', '/profile']
   for (const [w, h] of [[360, 740], [820, 1180], [1360, 900]]) {
     await page.setViewportSize({ width: w, height: h })
     for (const p of paths) {

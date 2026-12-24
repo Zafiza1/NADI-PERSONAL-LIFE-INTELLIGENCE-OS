@@ -1,4 +1,4 @@
-import type { MemoryType, NodeType, Priority, TaskStatus } from '../types'
+import type { Frequency, MemoryType, NodeType, Priority, TaskStatus } from '../types'
 
 /** Display preferences, set once the profile is loaded. */
 export const prefs = { locale: 'id-ID', timezone: 'Asia/Jakarta', currency: 'IDR', exponents: { IDR: 0 } as Record<string, number> }
@@ -51,6 +51,7 @@ export function relativeDay(date: string) {
 export const minutes = (m: number) => (m < 60 ? `${m} mnt` : `${Math.floor(m / 60)} jam${m % 60 ? ` ${m % 60} mnt` : ''}`)
 
 export const TASK_STATUS: Record<TaskStatus, string> = { pending: 'Menunggu', in_progress: 'Dikerjakan', completed: 'Selesai', cancelled: 'Dibatalkan' }
+export const FREQUENCY: Record<Frequency, string> = { daily: 'Setiap hari', weekdays: 'Setiap hari kerja', weekly: 'Setiap minggu', monthly: 'Setiap bulan', yearly: 'Setiap tahun' }
 export const PRIORITY: Record<Priority, string> = { low: 'Rendah', medium: 'Sedang', high: 'Tinggi', urgent: 'Mendesak' }
 export const PROJECT_STATUS: Record<string, string> = { planned: 'Direncanakan', active: 'Aktif', on_hold: 'Ditunda', completed: 'Selesai', cancelled: 'Dibatalkan' }
 export const GOAL_STATUS: Record<string, string> = { active: 'Aktif', paused: 'Dijeda', achieved: 'Tercapai', dropped: 'Dilepas' }

@@ -1,5 +1,5 @@
-import { Check } from 'lucide-react'
-import { PRIORITY, relativeDay, today } from '../lib/format'
+import { Check, Repeat } from 'lucide-react'
+import { FREQUENCY, PRIORITY, relativeDay, today } from '../lib/format'
 import { useWrite } from '../lib/query'
 import { toastError } from '../stores/ui'
 import type { Task } from '../types'
@@ -22,6 +22,7 @@ export function TaskRow({ task, onOpen }: { task: Task; onOpen: (id: string) => 
           {task.due_date && <Tag tone={late ? 'danger' : 'muted'}>{late ? 'Terlambat, ' : ''}{relativeDay(task.due_date)}</Tag>}
           {(task.priority === 'urgent' || task.priority === 'high') && <Tag tone={task.priority === 'urgent' ? 'danger' : 'warning'}>{PRIORITY[task.priority]}</Tag>}
           {task.status === 'in_progress' && <Tag tone="accent">Dikerjakan</Tag>}
+          {task.recurrence && <Tag><Repeat size={13} aria-hidden className="mr-1 inline" />{FREQUENCY[task.recurrence]}</Tag>}
           {task.project && <Tag>{task.project.name}</Tag>}
           {task.category && <Tag>{task.category}</Tag>}
         </span>
