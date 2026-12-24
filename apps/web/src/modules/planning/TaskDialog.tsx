@@ -6,6 +6,7 @@ import { Button, Confirm, Dialog, Load } from '../../components/ui'
 import { useVersionedSave } from '../../components/useVersionedSave'
 import { taskSchema, useTaskFields } from '../../lib/fields'
 import { useApi, useWrite } from '../../lib/query'
+import { changedFields, unreachable, usePending, useTask, useTaskUpdate } from '../../lib/tasks'
 import { toast, toastError } from '../../stores/ui'
 import type { Milestone, Task } from '../../types'
 
@@ -24,8 +25,9 @@ export function NewTask({ onClose, defaults }: { onClose: () => void; defaults?:
 }
 
 export function EditTask({ id, onClose }: { id: string; onClose: () => void }) {
-  const q = useApi<Task>(`tasks/${id}`)
-  return <Dialog title="Tugas" onClose={onClose}><Load q={q}>{(task) => <Editor key={task.id} initial={task} onClose={onClose} />}</Load></Dialog>
+  const q = useTask(id)
+  const { apply } = usePending()
+  return <Dialog title="Tugas" onClose={onClose}><Load q={q}>{(task) => <Editor key={task.id} initial={apply(task)} onClose={onClose} />}</Load></Dialog>
 }
 
 function Editor({ initial, onClose }: { initial: Task; onClose: () => void }) {
@@ -35,11 +37,20 @@ function Editor({ initial, onClose }: { initial: Task; onClose: () => void }) {
   const milestones = useApi<{ milestones: Milestone[] }>(`projects/${task.project_id}`, { enabled: !!task.project_id }).data?.milestones
   const fields = milestones?.length ? [...base, { name: 'milestone_id', label: 'Milestone', type: 'select' as const, empty: 'Tanpa milestone', options: milestones.map((m) => ({ value: m.id, label: m.name })), show: (v: Record<string, unknown>) => v.project_id === task.project_id }] : base
   const { save, dialog } = useVersionedSave(`tasks/${task.id}`, task.version, onClose)
+  const { queue, mustQueue } = useTaskUpdate()
+  const submit = async (body: Record<string, unknown>) => {
+    if (!mustQueue(task.id)) {
+      try { return await save(body) } catch (e) { if (!unreachable(e)) throw e }
+    }
+    await queue(task, changedFields(task, body))
+    toast('Disimpan di perangkat ini. Dikirim saat server terjangkau.')
+    onClose()
+  }
   const write = useWrite()
   const [asking, setAsking] = useState(false)
   return (
     <>
-      <Form key={milestones?.length ?? 0} fields={fields} schema={taskSchema} values={task} submit="Simpan" onSubmit={save} footer={<Button variant="danger" icon={Trash2} className="mr-auto" onClick={() => setAsking(true)}>Hapus</Button>} />
+      <Form key={milestones?.length ?? 0} fields={fields} schema={taskSchema} values={task} submit="Simpan" onSubmit={submit} footer={<Button variant="danger" icon={Trash2} className="mr-auto" onClick={() => setAsking(true)}>Hapus</Button>} />
       <div className="mt-6"><Related id={task.id} /></div>
       {dialog}
       {asking && <Confirm title="Hapus tugas?" confirm="Hapus tugas" busy={write.isPending} onClose={() => setAsking(false)} onConfirm={() => write.mutate({ method: 'DELETE', path: `tasks/${task.id}` }, { onError: toastError, onSuccess: () => { toast('Tugas dihapus.'); onClose() } })}>“{task.title}” beserta riwayatnya di Life Timeline akan hilang permanen.</Confirm>}

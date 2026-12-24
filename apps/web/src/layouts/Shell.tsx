@@ -34,6 +34,7 @@ export default function Shell() {
   const online = useOnline()
   const { items } = useOutbox()
   const failed = items.some((i) => i.status === 'failed')
+  const clash = items.some((i) => i.type === 'task.update' && i.current)
   const loading = useIsFetching() > 0
   const item = NAV.flatMap((g) => g.items).find((i) => matches(i, pathname))
   const panel = aiPanel && pathname !== '/ai'
@@ -67,7 +68,7 @@ export default function Shell() {
           <Link to="/" aria-label="NADI, ke Today" className="mr-2 md:hidden"><Mark /></Link>
           <button type="button" onClick={() => set({ command: true })} className="flex min-h-10 w-full max-w-md items-center gap-2.5 rounded-md border border-line px-3 text-left text-muted hover:bg-surface"><Search size={17} aria-hidden /><span className="flex-1 truncate">Cari atau perintah</span><kbd className="font-sans text-[13px] max-md:hidden">Ctrl K</kbd></button>
           <div className="ml-auto flex items-center">
-            {(!online || items.length > 0) && <Link to="/capture" className={cx('flex min-h-10 items-center gap-2 px-2 text-sm', failed ? 'text-danger' : 'text-warning')}>{online ? <CloudUpload size={18} aria-hidden /> : <CloudOff size={18} aria-hidden />}<span>{!online && 'Offline'}{!online && items.length > 0 && ', '}{items.length > 0 && (failed ? 'gagal dikirim' : `${items.length} menunggu`)}</span></Link>}
+            {(!online || items.length > 0) && <Link to="/capture" className={cx('flex min-h-10 items-center gap-2 px-2 text-sm', failed ? 'text-danger' : 'text-warning')}>{online ? <CloudUpload size={18} aria-hidden /> : <CloudOff size={18} aria-hidden />}<span>{!online && 'Offline'}{!online && items.length > 0 && ', '}{items.length > 0 && (clash ? 'perlu dipilih' : failed ? 'gagal dikirim' : `${items.length} menunggu`)}</span></Link>}
             <IconButton className="hidden md:grid" icon={Plus} label="Tangkap cepat (Alt+C)" onClick={() => set({ capture: true })} />
             <IconButton icon={Sparkles} label="Panel AI (Alt+A)" aria-pressed={panel} className={cx(panel && 'text-accent-text')} onClick={() => set({ aiPanel: !aiPanel })} />
             <Link to="/profile" aria-label="Profil" className="hidden size-10 place-items-center rounded-md text-muted hover:bg-raised hover:text-text md:grid"><CircleUser size={20} aria-hidden /></Link>

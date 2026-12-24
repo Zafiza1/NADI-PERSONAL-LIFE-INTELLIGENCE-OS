@@ -5,7 +5,8 @@ import { inputClass } from '../../components/Form'
 import { TaskRow } from '../../components/TaskRow'
 import { Button, cx, Empty, Load, PageHeader, Tabs } from '../../components/ui'
 import { addDays, day, options, PRIORITY, relativeDay, TASK_STATUS, today } from '../../lib/format'
-import { useApi, useApiPage, useWrite } from '../../lib/query'
+import { useApi, useApiPage } from '../../lib/query'
+import { usePending, useTaskUpdate } from '../../lib/tasks'
 import { useOpen } from '../../lib/useOpen'
 import { toastError } from '../../stores/ui'
 import type { Priority, Project, Task, TaskStatus } from '../../types'
@@ -84,15 +85,17 @@ const MARK: Record<Priority, string> = { urgent: 'bg-danger', high: 'bg-warning'
 function Board({ onOpen }: { onOpen: (id: string) => void }) {
   const open = useApi<Task[]>('tasks?scope=open&per_page=100')
   const closed = useApi<Task[]>(`tasks?status=completed&sort=created&per_page=20`).data ?? []
-  const write = useWrite()
+  const { apply } = usePending()
+  const { update } = useTaskUpdate()
   const [over, setOver] = useState<TaskStatus | null>(null)
-  const move = (id: string, status: string) => write.mutate({ method: 'PATCH', path: `tasks/${id}`, body: { status } }, { onError: toastError })
+  const all = [...(open.data ?? []), ...closed].filter((t, i, list) => list.findIndex((o) => o.id === t.id) === i).map(apply)
+  const move = (id: string, status: TaskStatus) => { const task = all.find((t) => t.id === id); if (task && task.status !== status) update(task, { status }).catch(toastError) }
   const drop = (e: DragEvent, status: TaskStatus) => { e.preventDefault(); setOver(null); const id = e.dataTransfer.getData('text/plain'); if (id) move(id, status) }
   return (
-    <Load q={open}>{(tasks) => (
+    <Load q={open}>{() => (
       <div className="grid gap-5 md:grid-cols-3">
         {(['pending', 'in_progress', 'completed'] as const).map((s) => {
-          const items = s === 'completed' ? closed : tasks.filter((t) => t.status === s)
+          const items = all.filter((t) => t.status === s)
           return (
             <section key={s} aria-label={TASK_STATUS[s]} onDragOver={(e) => { e.preventDefault(); setOver(s) }} onDragLeave={() => setOver(null)} onDrop={(e) => drop(e, s)} className={cx('min-h-32 rounded-md', over === s && 'outline-2 outline-dashed outline-accent-text')}>
               <h2 className="mb-2 flex justify-between border-b border-line pb-2 font-semibold">{TASK_STATUS[s]}<span className="num font-normal text-muted">{items.length}</span></h2>
@@ -100,7 +103,7 @@ function Board({ onOpen }: { onOpen: (id: string) => void }) {
                 <li key={t.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', t.id)} className="rounded-md border border-line bg-surface p-3 md:cursor-grab">
                   <button type="button" onClick={() => onOpen(t.id)} className="block w-full text-left hover:text-accent-text"><span aria-hidden className={cx('mr-2 inline-block size-2 rounded-full', MARK[t.priority])} />{t.title}</button>
                   <div className="mt-2 flex items-center justify-between gap-2 text-sm text-muted"><span>{PRIORITY[t.priority]}{t.due_date && `, ${relativeDay(t.due_date)}`}</span>
-                    <select aria-label={`Pindahkan ${t.title}`} value={t.status} onChange={(e) => move(t.id, e.target.value)} className="min-h-9 rounded-md border border-line bg-bg px-2">{options(TASK_STATUS).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
+                    <select aria-label={`Pindahkan ${t.title}`} value={t.status} onChange={(e) => move(t.id, e.target.value as TaskStatus)} className="min-h-9 rounded-md border border-line bg-bg px-2">{options(TASK_STATUS).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
                 </li>))}</ul>
               {!items.length && <p className="py-3 text-muted">Kosong.</p>}
             </section>
@@ -114,13 +117,14 @@ function Board({ onOpen }: { onOpen: (id: string) => void }) {
 const SPAN = 28
 function Gantt({ onOpen }: { onOpen: (id: string) => void }) {
   const [from, setFrom] = useState(() => addDays(today(), -3))
+  const { apply } = usePending()
   const q = useApi<Task[]>('tasks?scope=open&per_page=100')
   const index = (d: string) => Math.round((Date.parse(d) - Date.parse(from)) / 86_400_000)
   return (
     <>
       <div className="mb-3 flex items-center gap-2"><Button onClick={() => setFrom(addDays(from, -14))}>Mundur</Button><Button onClick={() => setFrom(addDays(today(), -3))}>Hari ini</Button><Button onClick={() => setFrom(addDays(from, 14))}>Maju</Button></div>
       <Load q={q}>{(all) => {
-        const rows = all.filter((t) => t.due_date).map((t) => ({ t, a: Math.max(0, index(t.start_date ?? t.due_date!)), b: Math.min(SPAN - 1, index(t.due_date!)) })).filter((r) => r.b >= 0 && r.a < SPAN)
+        const rows = all.map(apply).filter((t) => t.due_date).map((t) => ({ t, a: Math.max(0, index(t.start_date ?? t.due_date!)), b: Math.min(SPAN - 1, index(t.due_date!)) })).filter((r) => r.b >= 0 && r.a < SPAN)
         if (!rows.length) return <Empty>Tidak ada tugas bertenggat pada rentang ini.</Empty>
         return (
           <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Linimasa tugas">

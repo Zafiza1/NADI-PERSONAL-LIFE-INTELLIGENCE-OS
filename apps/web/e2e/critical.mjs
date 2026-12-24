@@ -191,6 +191,38 @@ await step('opens offline, shows cached data, and syncs an offline capture exact
   await shot('inbox', true)
 })
 
+await step('edits tasks offline, merges them, and asks when another device changed the same field', async () => {
+  // The second device: same account, straight to the API.
+  const api = async (method, path, data) => {
+    const token = (await context.cookies()).find((c) => c.name === 'XSRF-TOKEN').value
+    const r = await context.request.fetch(`${URL}/api/v1/${path}`, { method, data, headers: { Accept: 'application/json', Origin: URL, 'X-XSRF-TOKEN': decodeURIComponent(token) } })
+    assert.ok(r.ok(), `${method} ${path}: ${r.status()}`)
+    return (await r.json()).data
+  }
+  const done = await api('POST', 'tasks', { title: 'Bayar pajak motor' })
+  const edited = await api('POST', 'tasks', { title: 'Cat pagar', priority: 'low' })
+  await go('/planning'); await see('Cat pagar'); await page.waitForTimeout(1800)
+  await context.setOffline(true)
+  await page.reload(); await page.getByRole('checkbox', { name: 'Selesai: Bayar pajak motor' }).click()
+  await see('Menunggu dikirim')
+  await page.getByRole('button', { name: /^Cat pagar/ }).click()
+  await field(/Judul/).fill('Cat pagar depan'); await field('Kategori').fill('Rumah'); await b('Simpan').click(); await dialogGone()
+  await see('Cat pagar depan'); await see(/Offline, 2 menunggu/)
+  await page.reload(); await see('Cat pagar depan') // survives a restart
+  await shot('offline-tasks', true)
+
+  await api('PATCH', `tasks/${done.id}`, { priority: 'high' }) // another field: merges
+  await api('PATCH', `tasks/${edited.id}`, { title: 'Cat pagar belakang' }) // the same field: asks
+  await context.setOffline(false)
+  await page.getByRole('link', { name: 'perlu dipilih' }).click()
+  await b('Pilih versi').click(); await see('Cat pagar belakang'); await shot('offline-conflict')
+  await b('Simpan versi saya').click(); await dialogGone()
+  await page.getByText('perlu dipilih').waitFor({ state: 'detached' })
+  const [a, c] = [await api('GET', `tasks/${done.id}`), await api('GET', `tasks/${edited.id}`)]
+  assert.deepEqual([a.status, a.priority], ['completed', 'high'])
+  assert.deepEqual([c.title, c.category, c.priority], ['Cat pagar depan', 'Rumah', 'low'])
+})
+
 await step('recurring task and transaction', async () => {
   await go('/planning'); await b('Tugas').click(); await field(/Judul/).fill('Siram tanaman')
   const due = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
