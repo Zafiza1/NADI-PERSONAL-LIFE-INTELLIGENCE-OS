@@ -19,12 +19,12 @@ export default function Growth() {
   const skills = useApi<Skill[]>('skills')
   const goals = useApi<Goal[]>('goals').data ?? []
   const write = useWrite()
-  const [dialog, setDialog] = useState<{ habit?: Habit; skill?: Skill; kind: 'habit' | 'skill' | 'routine' } | null>(null)
+  const [dialog, setDialog] = useState<{ habit?: Habit; skill?: Skill; routine?: Routine; kind: 'habit' | 'skill' | 'routine' } | null>(null)
   const close = () => setDialog(null)
   const send = (method: 'PATCH' | 'DELETE', path: string, body?: unknown) => write.mutate({ method, path, body }, { onError: toastError })
 
   const group = (title: string, list: Habit[], routine?: Routine) => (
-    <Section key={title} title={title} action={routine && <IconButton icon={Trash2} label={`Hapus rutinitas ${routine.name}`} onClick={() => send('DELETE', `routines/${routine.id}`)} />}>
+    <Section key={title} title={title} action={routine && <span className="flex"><IconButton icon={Pencil} label={`Ubah rutinitas ${routine.name}`} onClick={() => setDialog({ kind: 'routine', routine })} /><IconButton icon={Trash2} label={`Hapus rutinitas ${routine.name}`} onClick={() => send('DELETE', `routines/${routine.id}`)} /></span>}>
       {list.length ? <ul className="divide-y divide-line">{list.map((h) => (
         <HabitCheck key={h.id} habit={h}><span className="flex"><IconButton icon={Pencil} label={`Ubah ${h.name}`} onClick={() => setDialog({ kind: 'habit', habit: h })} /><IconButton icon={archived ? ArchiveRestore : Archive} label={archived ? `Aktifkan ${h.name}` : `Arsipkan ${h.name}`} onClick={() => send('PATCH', `habits/${h.id}`, { archived: !archived })} /></span></HabitCheck>))}</ul> : <Empty>Belum ada kebiasaan di sini.</Empty>}
     </Section>
@@ -48,7 +48,7 @@ export default function Growth() {
         </Section>
       </div>
       {dialog?.kind === 'habit' && <Dialog title={dialog.habit ? 'Kebiasaan' : 'Kebiasaan baru'} onClose={close}><HabitForm habit={dialog.habit} routines={routines} onClose={close} /></Dialog>}
-      {dialog?.kind === 'routine' && <Dialog title="Rutinitas baru" onClose={close}><Form submit="Buat rutinitas" schema={goalSchema} values={{ time_of_day: 'morning' }} fields={[{ name: 'name', label: 'Nama', required: true }, { name: 'time_of_day', label: 'Waktu', type: 'select', options: Object.entries(TIME).map(([value, label]) => ({ value, label })) }]} onSubmit={async (body) => { await write.mutateAsync({ method: 'POST', path: 'routines', body }); toast('Rutinitas dibuat.'); close() }} /></Dialog>}
+      {dialog?.kind === 'routine' && <Dialog title={dialog.routine ? 'Rutinitas' : 'Rutinitas baru'} onClose={close}><Form submit={dialog.routine ? 'Simpan' : 'Buat rutinitas'} schema={goalSchema} values={dialog.routine ?? { time_of_day: 'morning' }} fields={[{ name: 'name', label: 'Nama', required: true }, { name: 'time_of_day', label: 'Waktu', type: 'select', options: Object.entries(TIME).map(([value, label]) => ({ value, label })) }]} onSubmit={async (body) => { await write.mutateAsync({ method: dialog.routine ? 'PATCH' : 'POST', path: dialog.routine ? `routines/${dialog.routine.id}` : 'routines', body }); toast(dialog.routine ? 'Rutinitas disimpan.' : 'Rutinitas dibuat.'); close() }} /></Dialog>}
       {dialog?.kind === 'skill' && <Dialog title={dialog.skill ? 'Keterampilan' : 'Keterampilan baru'} onClose={close}><Form submit="Simpan" values={dialog.skill ?? { level: 1, target_level: 5 }}
         schema={z.looseObject({ name: z.string({ error: 'Nama wajib diisi.' }), level: z.number({ error: 'Isi 1 sampai 10.' }).min(1).max(10), target_level: z.number({ error: 'Isi 1 sampai 10.' }).min(1).max(10) })}
         fields={[{ name: 'name', label: 'Nama', required: true }, { name: 'level', label: 'Tingkat sekarang (1–10)', type: 'number', half: true }, { name: 'target_level', label: 'Tingkat dituju (1–10)', type: 'number', half: true }, { name: 'goal_id', label: 'Tujuan belajar', type: 'select', empty: 'Tanpa tujuan', options: goals.map((g) => ({ value: g.id, label: g.name })) }, { name: 'notes', label: 'Catatan', type: 'textarea' }]}

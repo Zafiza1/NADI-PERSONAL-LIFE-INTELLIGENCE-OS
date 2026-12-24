@@ -10,7 +10,7 @@ Today dan tinjauan malam, Universal Capture, Planning (daftar, kalender, papan, 
 
 | Pemeriksaan | Hasil |
 |---|---|
-| Tes API (PostgreSQL) | 84 lolos, 643 assertion |
+| Tes API (PostgreSQL) | 85 lolos, 649 assertion |
 | Tes frontend | 13 lolos |
 | End-to-end Chromium terhadap stack Docker | 17 langkah lolos, tanpa galat konsol |
 | Tampilan di 360, 820, dan 1360 px | Tidak ada layar yang meluber |

@@ -105,6 +105,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('habits/{habit}/log', 'logHabit');
         Route::get('routines', 'routines');
         Route::post('routines', 'storeRoutine');
+        Route::patch('routines/{routine}', 'updateRoutine');
         Route::delete('routines/{routine}', 'destroyRoutine');
         Route::get('skills', 'skills');
         Route::post('skills', 'storeSkill');

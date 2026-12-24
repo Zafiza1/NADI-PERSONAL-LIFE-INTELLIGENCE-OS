@@ -157,6 +157,7 @@ Aturan setiap kolom ada di `*Request.php` modulnya.
 
 - `GET routines`
 - `POST routines`
+- `PATCH routines/{routine}`
 - `DELETE routines/{routine}`
 
 ### search

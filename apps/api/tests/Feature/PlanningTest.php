@@ -121,4 +121,14 @@ class PlanningTest extends TestCase
         $this->user->refresh();
         $this->api('GET', 'dashboard')->assertJsonPath('data.date', '2026-06-10');
     }
+
+    public function test_a_routine_can_be_changed_by_its_owner_only(): void
+    {
+        $r = $this->make('routines', ['name' => 'Pagi', 'time_of_day' => 'morning']);
+        $this->api('PATCH', "routines/{$r['id']}", ['name' => 'Malam', 'time_of_day' => 'evening'])->assertOk()
+            ->assertJsonPath('data.name', 'Malam')->assertJsonPath('data.time_of_day', 'evening');
+        $this->api('PATCH', "routines/{$r['id']}", ['name' => ''])->assertUnprocessable();
+        $this->actingAs($this->makeUser('sari@example.test'));
+        $this->api('PATCH', "routines/{$r['id']}", ['name' => 'x'])->assertNotFound();
+    }
 }
