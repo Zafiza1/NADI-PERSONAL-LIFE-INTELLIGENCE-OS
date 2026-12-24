@@ -2,6 +2,7 @@
 
 use App\Modules\Capture\CaptureController;
 use App\Modules\Finance\FinanceController;
+use App\Modules\Finance\Import\ImportController;
 use App\Modules\Finance\RecurringController;
 use App\Modules\Growth\GrowthController;
 use App\Modules\Identity\AuthController;
@@ -93,6 +94,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('budgets', 'storeBudget');
         Route::delete('budgets/{budget}', 'destroyBudget');
     });
+
+    Route::post('finance/import/preview', [ImportController::class, 'preview']);
+    Route::post('finance/import', [ImportController::class, 'store']);
 
     Route::apiResource('memories', MemoryController::class);
     Route::get('tags', [MemoryController::class, 'tags']);

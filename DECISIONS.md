@@ -17,3 +17,4 @@
 | 13 | Tugas berikutnya dibuat saat yang sekarang selesai, bukan oleh penjadwal | Tidak ada tumpukan tugas terlewat dan tidak ada proses tambahan |
 | 14 | Hanya dua jenis notifikasi: ringkasan harian dan sebelum acara | Pengingat per tugas cepat diabaikan; tugas di NADI bertanggal, bukan berjam |
 | 15 | Konflik offline dinilai per kolom terhadap nilai asal, bukan per versi | Perubahan di kolom berbeda bergabung sendiri; pengguna hanya ditanya bila benar-benar bertabrakan |
+| 16 | Baris mutasi dikenali dari sidik jari isinya (rekening, tanggal, arah, jumlah, keterangan, urutan kembar) | Bank tidak memberi nomor unik di CSV; berkas yang tumpang tindih tetap aman diimpor. Impor tidak menambah Life Timeline agar tidak membanjirinya |

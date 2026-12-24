@@ -29,15 +29,16 @@ final class FinanceService
             ]);
     }
 
-    public function save(User $user, ?Transaction $transaction, array $data): Transaction
+    /** @param bool $announce false keeps bulk imports from flooding the timeline */
+    public function save(User $user, ?Transaction $transaction, array $data, bool $announce = true): Transaction
     {
-        return DB::transaction(function () use ($user, $transaction, $data) {
+        return DB::transaction(function () use ($user, $transaction, $data, $announce) {
             $isNew = $transaction === null;
             $transaction ??= tap(new Transaction, fn ($t) => $t->user_id = $user->id);
             $transaction->fill($data);
             $this->applyRules($user, $transaction);
             $transaction->save();
-            if ($isNew) {
+            if ($isNew && $announce) {
                 LifeEventOccurred::dispatch($transaction, "{$transaction->type}.recorded", $transaction->description, [
                     'amount_minor' => $transaction->amount_minor, 'currency' => $transaction->currency, 'date' => $transaction->date->toDateString(),
                 ]);
