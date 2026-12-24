@@ -12,7 +12,7 @@ Alamat dasar `/api/v1`. JSON, `snake_case`, autentikasi cookie sesi.
 
 **Versi.** Kirim `version` saat mengubah tugas atau memori untuk mendeteksi perubahan bersamaan.
 
-**Idempotensi.** `POST finance/transactions` menerima header `Idempotency-Key` (UUID). `POST sync` menerima `{"operations": [{"key", "type": "capture.create", "payload"}]}` dan menjawab `done`, `duplicate`, atau `failed` per operasi.
+**Idempotensi.** `POST finance/transactions` menerima header `Idempotency-Key` (UUID). `POST sync` menerima `{"operations": [{"key", "type", "payload"}]}` dan menjawab `done`, `duplicate`, `failed`, atau `conflict` (dengan `current`) per operasi. Jenis `capture.create` memakai payload tangkapan; `task.update` memakai `{"id", "changes", "base", "changed_at"}`, dengan `base` berisi nilai lama setiap kolom di `changes`.
 
 **Filter utama.** `tasks`: `scope` (open, overdue, today, upcoming), `status`, `priority`, `project_id`, `goal_id`, `due_from`, `due_to`, `q`, `sort`. `finance/transactions`: `type`, `account_id`, `category_id`, `from`, `to`, `q`, `sort`. `memories`: `q`, `type`, `tag`, `favorite`, `archived`. `timeline`: `from`, `to`, `type`.
 
